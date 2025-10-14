@@ -37,6 +37,7 @@ from concurrent_vision_engine import (
     RecognitionTask,
     RecognitionResult
 )
+from board_coordinates import BoardCoordinateSystem, CampDetector
 import time
 from dataclasses import dataclass
 from typing import Dict, List, Tuple, Any, Optional
@@ -82,6 +83,8 @@ class AppState:
         self.locked_regions = None
         self.board_roi = None
         self.use_concurrent = False  # 是否使用并发引擎
+        self.coord_system = None  # 坐标系统
+        self.camp_detector = None  # 行营检测器
 
 # --- GUI Application ---
 
@@ -174,12 +177,23 @@ class DashboardApp:
                 self.app_state.use_concurrent = False
                 self.log_message("--- 战情室启动成功 (标准模式) ---")
 
+            # 初始化行营检测器
+            try:
+                template_xingying_path = "vision/new_templates/template_xingying.png"
+                self.app_state.camp_detector = CampDetector(template_xingying_path)
+                self.log_message("[信息] 行营检测器已初始化")
+            except Exception as e:
+                self.log_message(f"[警告] 行营检测器初始化失败: {e}", "p_yellow")
+
             if self.regions_file.exists():
                 try:
                     with open(self.regions_file, 'r') as f:
                         self.app_state.locked_regions = json.load(f)
                     self.log_message("[信息] 已成功从文件加载锁定的分区数据。")
                     self._calculate_board_roi()
+
+                    # 初始化坐标系统
+                    self._initialize_coordinate_system()
                 except Exception as e:
                     self.log_message(f"[错误] 加载分区文件失败: {e}", "p_red")
             else:
@@ -187,6 +201,46 @@ class DashboardApp:
                 self.regions_file.parent.mkdir(parents=True, exist_ok=True)
         except Exception as e:
             self.log_message(f"[严重错误] 分析器初始化失败: {e}", "p_red")
+            import traceback
+            self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
+
+    def _initialize_coordinate_system(self):
+        """初始化棋盘坐标系统"""
+        try:
+            if not self.app_state.locked_regions:
+                return
+
+            # 创建坐标系统
+            self.app_state.coord_system = BoardCoordinateSystem(self.app_state.locked_regions)
+            self.log_message(f"[信息] 坐标系统已初始化: {len(self.app_state.coord_system.nodes)} 个节点")
+
+            # 检测行营(如果有行营检测器和游戏截图)
+            if self.app_state.camp_detector and self.app_state.window_capture:
+                try:
+                    screenshot = self.app_state.window_capture.get_screenshot()
+                    if screenshot is not None:
+                        self.log_message("[信息] 正在检测行营位置...")
+                        camps = self.app_state.camp_detector.detect_camps(
+                            screenshot,
+                            self.app_state.locked_regions
+                        )
+
+                        if camps:
+                            for camp in camps:
+                                self.app_state.coord_system.add_camp(camp)
+                            self.log_message(f"[成功] 检测到 {len(camps)} 个行营位置", "p_green")
+                        else:
+                            self.log_message("[警告] 未检测到行营,可能是模板匹配阈值过高或游戏界面中没有显示行营", "p_yellow")
+                except Exception as e:
+                    self.log_message(f"[警告] 行营检测失败: {e}", "p_yellow")
+
+            # 保存坐标系统到文件
+            coord_file = Path("data/board_coordinates.json")
+            self.app_state.coord_system.save_to_json(str(coord_file))
+            self.log_message(f"[信息] 坐标系统已保存到: {coord_file}")
+
+        except Exception as e:
+            self.log_message(f"[错误] 坐标系统初始化失败: {e}", "p_red")
             import traceback
             self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
 
@@ -781,7 +835,7 @@ class DashboardApp:
             self.log_message(f"[错误] 全图识别时出错: {e}", "p_red")
 
     def visualize_all_nodes(self):
-        """按钮7: 显示全节点分布图"""
+        """按钮7: 显示129节点精确坐标系统"""
         if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
             self.log_message("[错误] 请先成功检测游戏窗口。", "p_red")
             return
@@ -791,52 +845,68 @@ class DashboardApp:
             self.log_message("[错误] 获取截图失败。", "p_red")
             return
 
-        self.log_message("[信息] 正在全图搜索棋子节点...", "h_default")
+        self.log_message("[信息] 正在生成129节点精确坐标系统可视化...", "h_default")
         try:
-            if not self.app_state.board_roi:
-                self.log_message("[错误] 棋盘ROI未计算，请先运行一次识别。", "p_red")
-                return
+            # 确保坐标系统已初始化
+            if not self.app_state.coord_system:
+                if self.app_state.locked_regions:
+                    self._initialize_coordinate_system()
+                else:
+                    self.log_message("[错误] 坐标系统未初始化，请先运行一次识别。", "p_red")
+                    return
 
-            x1, y1, x2, y2 = self.app_state.board_roi
+            # 使用坐标系统的可视化方法
+            vis_image = self.app_state.coord_system.visualize_nodes(
+                screenshot.copy(),
+                show_grid=True,
+                show_camps=True,
+                show_initial=True
+            )
 
-            # 检查截图是否有效
-            if screenshot.size == 0:
-                self.log_message("[错误] 截图为空。", "p_red")
-                return
-
-            board_image = screenshot[y1:y2, x1:x2]
-
-            # 检查board_image是否有效
-            if board_image.size == 0:
-                self.log_message(f"[错误] 棋盘图像为空。ROI: {(x1, y1, x2, y2)}", "p_red")
-                return
-
-            self.log_message(f"[调试] 棋盘图像尺寸: {board_image.shape}", "h_default")
-
-            # 使用get_all_detections方法
-            all_results = self.app_state.game_analyzer.get_all_detections(board_image, 0.8)
-
-            vis_image = screenshot.copy()
-            cv2.rectangle(vis_image, (x1, y1), (x2, y2), (0, 0, 255), 2)
-
-            node_count = 0
-            for result in all_results:
-                node_count += 1
-                bbox = result.bbox
-                abs_x = bbox[0] + x1
-                abs_y = bbox[1] + y1
-                w = bbox[2] - bbox[0]
-                h = bbox[3] - bbox[1]
-
-                cv2.rectangle(vis_image, (abs_x, abs_y), (abs_x + w, abs_y + h), (0, 255, 0), 2)
-                label = f"{result.piece_name}"
-                cv2.putText(vis_image, label, (abs_x, abs_y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-
-            self.log_message(f"共检测到 {node_count} 个棋子节点。")
-            cv2.imshow("All Detected Nodes", vis_image)
+            # 显示结果
+            cv2.imshow("129 Nodes Coordinate System", vis_image)
             cv2.waitKey(1)
             self._force_set_topmost()
-            self.log_message("[成功] 全节点分布图显示完毕。", "p_green")
+
+            # 输出统计信息
+            total_nodes = len(self.app_state.coord_system.nodes)
+            initial_nodes = sum(1 for n in self.app_state.coord_system.nodes if n.is_initial_pos)
+            camp_nodes = sum(1 for n in self.app_state.coord_system.nodes if n.is_camp)
+
+            self.log_message(f"[结果] 坐标系统可视化完成！", "h_default")
+            self.log_message(f"  - 总节点数: {total_nodes}", "p_cyan")
+            self.log_message(f"  - 初始摆放位置: {initial_nodes} 个", "p_cyan")
+            self.log_message(f"  - 行营数量: {camp_nodes} 个", "p_cyan")
+
+            # 按区域统计(细分常规节点和行营节点)
+            region_stats = {}
+            for node in self.app_state.coord_system.nodes:
+                region = node.region
+                if region not in region_stats:
+                    region_stats[region] = {'total': 0, 'regular': 0, 'camp': 0}
+
+                region_stats[region]['total'] += 1
+                if node.is_camp:
+                    region_stats[region]['camp'] += 1
+                else:
+                    region_stats[region]['regular'] += 1
+
+            self.log_message("  区域分布:", "p_cyan")
+            for region, stats in region_stats.items():
+                if stats['camp'] > 0:
+                    self.log_message(
+                        f"    - {region}: 一共{stats['total']}个节点, "
+                        f"{stats['regular']}个常规节点, {stats['camp']}个行营节点",
+                        "p_cyan"
+                    )
+                else:
+                    self.log_message(
+                        f"    - {region}: 一共{stats['total']}个节点 (全部为常规节点)",
+                        "p_cyan"
+                    )
+
+            self.log_message("[成功] 129节点坐标系统显示完毕。", "p_green")
+            self.log_message("[提示] 如发现节点位置不准,可在 board_coordinates.py 中调整容差参数 tolerance", "p_yellow")
 
         except Exception as e:
             self.log_message(f"[错误] 可视化节点时出错: {e}", "p_red")

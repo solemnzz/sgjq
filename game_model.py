@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import List, Dict, Tuple, Optional, Any
 from collections import Counter
 import math
+from board_coordinates import BoardCoordinateSystem, NodeInfo
 
 # --- Constants ---
 PIECE_RANKS = {
@@ -19,7 +20,9 @@ class Piece:
     color: str
     player_pos: str
     rank: int = field(init=False)
-    board_coords: Tuple[int, int]
+    board_coords: Tuple[int, int]  # (row, col) - 逻辑坐标
+    pixel_coords: Optional[Tuple[int, int]] = None  # (px, py) - 像素坐标
+    node_id: Optional[str] = None  # 节点唯一标识符
 
     def __post_init__(self):
         self.rank = PIECE_RANKS.get(self.name, -1)
@@ -171,8 +174,13 @@ class GameLogicEngine:
                         break
         return events
 
-# --- Utility Function ---
-def map_pixel_to_grid(px: int, py: int, locked_regions: Dict) -> Optional[Tuple[str, Tuple[int, int]]]:
+# --- Utility Functions ---
+
+def map_pixel_to_grid_legacy(px: int, py: int, locked_regions: Dict) -> Optional[Tuple[str, Tuple[int, int]]]:
+    """
+    遗留的简单网格映射函数 (已废弃)
+    保留用于兼容性，建议使用 BoardCoordinateSystem.pixel_to_logical()
+    """
     for region_name, bounds in locked_regions.items():
         x1, y1, x2, y2 = bounds
         if not (x1 <= px < x2 and y1 <= py < y2):
@@ -191,3 +199,25 @@ def map_pixel_to_grid(px: int, py: int, locked_regions: Dict) -> Optional[Tuple[
         row = int((py - y1) / cell_h)
         return region_name, (row, col)
     return None
+
+
+def map_pixel_to_node(px: int, py: int,
+                     coord_system: BoardCoordinateSystem,
+                     tolerance: int = 20) -> Optional[NodeInfo]:
+    """
+    使用精确坐标系统将像素坐标映射到129个节点之一
+
+    Args:
+        px: 像素X坐标
+        py: 像素Y坐标
+        coord_system: BoardCoordinateSystem实例
+        tolerance: 容差范围(像素)
+
+    Returns:
+        NodeInfo对象，如果找不到则返回None
+    """
+    return coord_system.pixel_to_logical(px, py, tolerance)
+
+
+# 向后兼容的别名
+map_pixel_to_grid = map_pixel_to_grid_legacy

@@ -1,0 +1,1327 @@
+{
+    "regions": {
+        "右侧": [
+            613,
+            286,
+            836,
+            480
+        ],
+        "左侧": [
+            184,
+            284,
+            407,
+            478
+        ],
+        "下方": [
+            412,
+            485,
+            607,
+            708
+        ],
+        "上方": [
+            413,
+            58,
+            608,
+            281
+        ],
+        "中央": [
+            407,
+            281,
+            613,
+            485
+        ]
+    },
+    "nodes": [
+        {
+            "node_id": "上方_R0C0",
+            "region": "上方",
+            "row": 0,
+            "col": 0,
+            "pixel_x": 432,
+            "pixel_y": 76,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R0C1",
+            "region": "上方",
+            "row": 0,
+            "col": 1,
+            "pixel_x": 471,
+            "pixel_y": 76,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R0C2",
+            "region": "上方",
+            "row": 0,
+            "col": 2,
+            "pixel_x": 510,
+            "pixel_y": 76,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R0C3",
+            "region": "上方",
+            "row": 0,
+            "col": 3,
+            "pixel_x": 549,
+            "pixel_y": 76,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R0C4",
+            "region": "上方",
+            "row": 0,
+            "col": 4,
+            "pixel_x": 588,
+            "pixel_y": 76,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R1C0",
+            "region": "上方",
+            "row": 1,
+            "col": 0,
+            "pixel_x": 432,
+            "pixel_y": 113,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R1C1",
+            "region": "上方",
+            "row": 1,
+            "col": 1,
+            "pixel_x": 471,
+            "pixel_y": 113,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R1C2",
+            "region": "上方",
+            "row": 1,
+            "col": 2,
+            "pixel_x": 510,
+            "pixel_y": 113,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R1C3",
+            "region": "上方",
+            "row": 1,
+            "col": 3,
+            "pixel_x": 549,
+            "pixel_y": 113,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R1C4",
+            "region": "上方",
+            "row": 1,
+            "col": 4,
+            "pixel_x": 588,
+            "pixel_y": 113,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R2C0",
+            "region": "上方",
+            "row": 2,
+            "col": 0,
+            "pixel_x": 432,
+            "pixel_y": 150,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R2C1",
+            "region": "上方",
+            "row": 2,
+            "col": 1,
+            "pixel_x": 471,
+            "pixel_y": 150,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R2C2",
+            "region": "上方",
+            "row": 2,
+            "col": 2,
+            "pixel_x": 510,
+            "pixel_y": 150,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R2C3",
+            "region": "上方",
+            "row": 2,
+            "col": 3,
+            "pixel_x": 549,
+            "pixel_y": 150,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R2C4",
+            "region": "上方",
+            "row": 2,
+            "col": 4,
+            "pixel_x": 588,
+            "pixel_y": 150,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R3C0",
+            "region": "上方",
+            "row": 3,
+            "col": 0,
+            "pixel_x": 432,
+            "pixel_y": 188,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R3C1",
+            "region": "上方",
+            "row": 3,
+            "col": 1,
+            "pixel_x": 471,
+            "pixel_y": 188,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R3C2",
+            "region": "上方",
+            "row": 3,
+            "col": 2,
+            "pixel_x": 510,
+            "pixel_y": 188,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R3C3",
+            "region": "上方",
+            "row": 3,
+            "col": 3,
+            "pixel_x": 549,
+            "pixel_y": 188,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R3C4",
+            "region": "上方",
+            "row": 3,
+            "col": 4,
+            "pixel_x": 588,
+            "pixel_y": 188,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R4C0",
+            "region": "上方",
+            "row": 4,
+            "col": 0,
+            "pixel_x": 432,
+            "pixel_y": 225,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R4C1",
+            "region": "上方",
+            "row": 4,
+            "col": 1,
+            "pixel_x": 471,
+            "pixel_y": 225,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R4C2",
+            "region": "上方",
+            "row": 4,
+            "col": 2,
+            "pixel_x": 510,
+            "pixel_y": 225,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R4C3",
+            "region": "上方",
+            "row": 4,
+            "col": 3,
+            "pixel_x": 549,
+            "pixel_y": 225,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R4C4",
+            "region": "上方",
+            "row": 4,
+            "col": 4,
+            "pixel_x": 588,
+            "pixel_y": 225,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "上方_R5C0",
+            "region": "上方",
+            "row": 5,
+            "col": 0,
+            "pixel_x": 432,
+            "pixel_y": 262,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "上方_R5C1",
+            "region": "上方",
+            "row": 5,
+            "col": 1,
+            "pixel_x": 471,
+            "pixel_y": 262,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "上方_R5C2",
+            "region": "上方",
+            "row": 5,
+            "col": 2,
+            "pixel_x": 510,
+            "pixel_y": 262,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "上方_R5C3",
+            "region": "上方",
+            "row": 5,
+            "col": 3,
+            "pixel_x": 549,
+            "pixel_y": 262,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "上方_R5C4",
+            "region": "上方",
+            "row": 5,
+            "col": 4,
+            "pixel_x": 588,
+            "pixel_y": 262,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "下方_R0C0",
+            "region": "下方",
+            "row": 0,
+            "col": 0,
+            "pixel_x": 431,
+            "pixel_y": 503,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R0C1",
+            "region": "下方",
+            "row": 0,
+            "col": 1,
+            "pixel_x": 470,
+            "pixel_y": 503,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R0C2",
+            "region": "下方",
+            "row": 0,
+            "col": 2,
+            "pixel_x": 509,
+            "pixel_y": 503,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R0C3",
+            "region": "下方",
+            "row": 0,
+            "col": 3,
+            "pixel_x": 548,
+            "pixel_y": 503,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R0C4",
+            "region": "下方",
+            "row": 0,
+            "col": 4,
+            "pixel_x": 587,
+            "pixel_y": 503,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R1C0",
+            "region": "下方",
+            "row": 1,
+            "col": 0,
+            "pixel_x": 431,
+            "pixel_y": 540,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R1C1",
+            "region": "下方",
+            "row": 1,
+            "col": 1,
+            "pixel_x": 470,
+            "pixel_y": 540,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R1C2",
+            "region": "下方",
+            "row": 1,
+            "col": 2,
+            "pixel_x": 509,
+            "pixel_y": 540,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R1C3",
+            "region": "下方",
+            "row": 1,
+            "col": 3,
+            "pixel_x": 548,
+            "pixel_y": 540,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R1C4",
+            "region": "下方",
+            "row": 1,
+            "col": 4,
+            "pixel_x": 587,
+            "pixel_y": 540,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R2C0",
+            "region": "下方",
+            "row": 2,
+            "col": 0,
+            "pixel_x": 431,
+            "pixel_y": 577,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R2C1",
+            "region": "下方",
+            "row": 2,
+            "col": 1,
+            "pixel_x": 470,
+            "pixel_y": 577,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R2C2",
+            "region": "下方",
+            "row": 2,
+            "col": 2,
+            "pixel_x": 509,
+            "pixel_y": 577,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R2C3",
+            "region": "下方",
+            "row": 2,
+            "col": 3,
+            "pixel_x": 548,
+            "pixel_y": 577,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R2C4",
+            "region": "下方",
+            "row": 2,
+            "col": 4,
+            "pixel_x": 587,
+            "pixel_y": 577,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R3C0",
+            "region": "下方",
+            "row": 3,
+            "col": 0,
+            "pixel_x": 431,
+            "pixel_y": 615,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R3C1",
+            "region": "下方",
+            "row": 3,
+            "col": 1,
+            "pixel_x": 470,
+            "pixel_y": 615,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R3C2",
+            "region": "下方",
+            "row": 3,
+            "col": 2,
+            "pixel_x": 509,
+            "pixel_y": 615,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R3C3",
+            "region": "下方",
+            "row": 3,
+            "col": 3,
+            "pixel_x": 548,
+            "pixel_y": 615,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R3C4",
+            "region": "下方",
+            "row": 3,
+            "col": 4,
+            "pixel_x": 587,
+            "pixel_y": 615,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R4C0",
+            "region": "下方",
+            "row": 4,
+            "col": 0,
+            "pixel_x": 431,
+            "pixel_y": 652,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R4C1",
+            "region": "下方",
+            "row": 4,
+            "col": 1,
+            "pixel_x": 470,
+            "pixel_y": 652,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R4C2",
+            "region": "下方",
+            "row": 4,
+            "col": 2,
+            "pixel_x": 509,
+            "pixel_y": 652,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R4C3",
+            "region": "下方",
+            "row": 4,
+            "col": 3,
+            "pixel_x": 548,
+            "pixel_y": 652,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R4C4",
+            "region": "下方",
+            "row": 4,
+            "col": 4,
+            "pixel_x": 587,
+            "pixel_y": 652,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "下方_R5C0",
+            "region": "下方",
+            "row": 5,
+            "col": 0,
+            "pixel_x": 431,
+            "pixel_y": 689,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "下方_R5C1",
+            "region": "下方",
+            "row": 5,
+            "col": 1,
+            "pixel_x": 470,
+            "pixel_y": 689,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "下方_R5C2",
+            "region": "下方",
+            "row": 5,
+            "col": 2,
+            "pixel_x": 509,
+            "pixel_y": 689,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "下方_R5C3",
+            "region": "下方",
+            "row": 5,
+            "col": 3,
+            "pixel_x": 548,
+            "pixel_y": 689,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "下方_R5C4",
+            "region": "下方",
+            "row": 5,
+            "col": 4,
+            "pixel_x": 587,
+            "pixel_y": 689,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "左侧_R0C0",
+            "region": "左侧",
+            "row": 0,
+            "col": 0,
+            "pixel_x": 206,
+            "pixel_y": 300,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R0C1",
+            "region": "左侧",
+            "row": 0,
+            "col": 1,
+            "pixel_x": 250,
+            "pixel_y": 300,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R0C2",
+            "region": "左侧",
+            "row": 0,
+            "col": 2,
+            "pixel_x": 295,
+            "pixel_y": 300,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R0C3",
+            "region": "左侧",
+            "row": 0,
+            "col": 3,
+            "pixel_x": 340,
+            "pixel_y": 300,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R0C4",
+            "region": "左侧",
+            "row": 0,
+            "col": 4,
+            "pixel_x": 384,
+            "pixel_y": 300,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R1C0",
+            "region": "左侧",
+            "row": 1,
+            "col": 0,
+            "pixel_x": 206,
+            "pixel_y": 332,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R1C1",
+            "region": "左侧",
+            "row": 1,
+            "col": 1,
+            "pixel_x": 250,
+            "pixel_y": 332,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R1C2",
+            "region": "左侧",
+            "row": 1,
+            "col": 2,
+            "pixel_x": 295,
+            "pixel_y": 332,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R1C3",
+            "region": "左侧",
+            "row": 1,
+            "col": 3,
+            "pixel_x": 340,
+            "pixel_y": 332,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R1C4",
+            "region": "左侧",
+            "row": 1,
+            "col": 4,
+            "pixel_x": 384,
+            "pixel_y": 332,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R2C0",
+            "region": "左侧",
+            "row": 2,
+            "col": 0,
+            "pixel_x": 206,
+            "pixel_y": 364,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R2C1",
+            "region": "左侧",
+            "row": 2,
+            "col": 1,
+            "pixel_x": 250,
+            "pixel_y": 364,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R2C2",
+            "region": "左侧",
+            "row": 2,
+            "col": 2,
+            "pixel_x": 295,
+            "pixel_y": 364,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R2C3",
+            "region": "左侧",
+            "row": 2,
+            "col": 3,
+            "pixel_x": 340,
+            "pixel_y": 364,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R2C4",
+            "region": "左侧",
+            "row": 2,
+            "col": 4,
+            "pixel_x": 384,
+            "pixel_y": 364,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R3C0",
+            "region": "左侧",
+            "row": 3,
+            "col": 0,
+            "pixel_x": 206,
+            "pixel_y": 397,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R3C1",
+            "region": "左侧",
+            "row": 3,
+            "col": 1,
+            "pixel_x": 250,
+            "pixel_y": 397,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R3C2",
+            "region": "左侧",
+            "row": 3,
+            "col": 2,
+            "pixel_x": 295,
+            "pixel_y": 397,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R3C3",
+            "region": "左侧",
+            "row": 3,
+            "col": 3,
+            "pixel_x": 340,
+            "pixel_y": 397,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R3C4",
+            "region": "左侧",
+            "row": 3,
+            "col": 4,
+            "pixel_x": 384,
+            "pixel_y": 397,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R4C0",
+            "region": "左侧",
+            "row": 4,
+            "col": 0,
+            "pixel_x": 206,
+            "pixel_y": 429,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R4C1",
+            "region": "左侧",
+            "row": 4,
+            "col": 1,
+            "pixel_x": 250,
+            "pixel_y": 429,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R4C2",
+            "region": "左侧",
+            "row": 4,
+            "col": 2,
+            "pixel_x": 295,
+            "pixel_y": 429,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R4C3",
+            "region": "左侧",
+            "row": 4,
+            "col": 3,
+            "pixel_x": 340,
+            "pixel_y": 429,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R4C4",
+            "region": "左侧",
+            "row": 4,
+            "col": 4,
+            "pixel_x": 384,
+            "pixel_y": 429,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "左侧_R5C0",
+            "region": "左侧",
+            "row": 5,
+            "col": 0,
+            "pixel_x": 206,
+            "pixel_y": 461,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "左侧_R5C1",
+            "region": "左侧",
+            "row": 5,
+            "col": 1,
+            "pixel_x": 250,
+            "pixel_y": 461,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "左侧_R5C2",
+            "region": "左侧",
+            "row": 5,
+            "col": 2,
+            "pixel_x": 295,
+            "pixel_y": 461,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "左侧_R5C3",
+            "region": "左侧",
+            "row": 5,
+            "col": 3,
+            "pixel_x": 340,
+            "pixel_y": 461,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "左侧_R5C4",
+            "region": "左侧",
+            "row": 5,
+            "col": 4,
+            "pixel_x": 384,
+            "pixel_y": 461,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "右侧_R0C0",
+            "region": "右侧",
+            "row": 0,
+            "col": 0,
+            "pixel_x": 635,
+            "pixel_y": 302,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R0C1",
+            "region": "右侧",
+            "row": 0,
+            "col": 1,
+            "pixel_x": 679,
+            "pixel_y": 302,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R0C2",
+            "region": "右侧",
+            "row": 0,
+            "col": 2,
+            "pixel_x": 724,
+            "pixel_y": 302,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R0C3",
+            "region": "右侧",
+            "row": 0,
+            "col": 3,
+            "pixel_x": 769,
+            "pixel_y": 302,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R0C4",
+            "region": "右侧",
+            "row": 0,
+            "col": 4,
+            "pixel_x": 813,
+            "pixel_y": 302,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R1C0",
+            "region": "右侧",
+            "row": 1,
+            "col": 0,
+            "pixel_x": 635,
+            "pixel_y": 334,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R1C1",
+            "region": "右侧",
+            "row": 1,
+            "col": 1,
+            "pixel_x": 679,
+            "pixel_y": 334,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R1C2",
+            "region": "右侧",
+            "row": 1,
+            "col": 2,
+            "pixel_x": 724,
+            "pixel_y": 334,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R1C3",
+            "region": "右侧",
+            "row": 1,
+            "col": 3,
+            "pixel_x": 769,
+            "pixel_y": 334,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R1C4",
+            "region": "右侧",
+            "row": 1,
+            "col": 4,
+            "pixel_x": 813,
+            "pixel_y": 334,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R2C0",
+            "region": "右侧",
+            "row": 2,
+            "col": 0,
+            "pixel_x": 635,
+            "pixel_y": 366,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R2C1",
+            "region": "右侧",
+            "row": 2,
+            "col": 1,
+            "pixel_x": 679,
+            "pixel_y": 366,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R2C2",
+            "region": "右侧",
+            "row": 2,
+            "col": 2,
+            "pixel_x": 724,
+            "pixel_y": 366,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R2C3",
+            "region": "右侧",
+            "row": 2,
+            "col": 3,
+            "pixel_x": 769,
+            "pixel_y": 366,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R2C4",
+            "region": "右侧",
+            "row": 2,
+            "col": 4,
+            "pixel_x": 813,
+            "pixel_y": 366,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R3C0",
+            "region": "右侧",
+            "row": 3,
+            "col": 0,
+            "pixel_x": 635,
+            "pixel_y": 399,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R3C1",
+            "region": "右侧",
+            "row": 3,
+            "col": 1,
+            "pixel_x": 679,
+            "pixel_y": 399,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R3C2",
+            "region": "右侧",
+            "row": 3,
+            "col": 2,
+            "pixel_x": 724,
+            "pixel_y": 399,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R3C3",
+            "region": "右侧",
+            "row": 3,
+            "col": 3,
+            "pixel_x": 769,
+            "pixel_y": 399,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R3C4",
+            "region": "右侧",
+            "row": 3,
+            "col": 4,
+            "pixel_x": 813,
+            "pixel_y": 399,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R4C0",
+            "region": "右侧",
+            "row": 4,
+            "col": 0,
+            "pixel_x": 635,
+            "pixel_y": 431,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R4C1",
+            "region": "右侧",
+            "row": 4,
+            "col": 1,
+            "pixel_x": 679,
+            "pixel_y": 431,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R4C2",
+            "region": "右侧",
+            "row": 4,
+            "col": 2,
+            "pixel_x": 724,
+            "pixel_y": 431,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R4C3",
+            "region": "右侧",
+            "row": 4,
+            "col": 3,
+            "pixel_x": 769,
+            "pixel_y": 431,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R4C4",
+            "region": "右侧",
+            "row": 4,
+            "col": 4,
+            "pixel_x": 813,
+            "pixel_y": 431,
+            "is_camp": false,
+            "is_initial_pos": true
+        },
+        {
+            "node_id": "右侧_R5C0",
+            "region": "右侧",
+            "row": 5,
+            "col": 0,
+            "pixel_x": 635,
+            "pixel_y": 463,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "右侧_R5C1",
+            "region": "右侧",
+            "row": 5,
+            "col": 1,
+            "pixel_x": 679,
+            "pixel_y": 463,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "右侧_R5C2",
+            "region": "右侧",
+            "row": 5,
+            "col": 2,
+            "pixel_x": 724,
+            "pixel_y": 463,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "右侧_R5C3",
+            "region": "右侧",
+            "row": 5,
+            "col": 3,
+            "pixel_x": 769,
+            "pixel_y": 463,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "右侧_R5C4",
+            "region": "右侧",
+            "row": 5,
+            "col": 4,
+            "pixel_x": 813,
+            "pixel_y": 463,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R0C0",
+            "region": "中央",
+            "row": 0,
+            "col": 0,
+            "pixel_x": 441,
+            "pixel_y": 315,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R0C1",
+            "region": "中央",
+            "row": 0,
+            "col": 1,
+            "pixel_x": 510,
+            "pixel_y": 315,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R0C2",
+            "region": "中央",
+            "row": 0,
+            "col": 2,
+            "pixel_x": 578,
+            "pixel_y": 315,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R1C0",
+            "region": "中央",
+            "row": 1,
+            "col": 0,
+            "pixel_x": 441,
+            "pixel_y": 383,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R1C1",
+            "region": "中央",
+            "row": 1,
+            "col": 1,
+            "pixel_x": 510,
+            "pixel_y": 383,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R1C2",
+            "region": "中央",
+            "row": 1,
+            "col": 2,
+            "pixel_x": 578,
+            "pixel_y": 383,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R2C0",
+            "region": "中央",
+            "row": 2,
+            "col": 0,
+            "pixel_x": 441,
+            "pixel_y": 451,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R2C1",
+            "region": "中央",
+            "row": 2,
+            "col": 1,
+            "pixel_x": 510,
+            "pixel_y": 451,
+            "is_camp": false,
+            "is_initial_pos": false
+        },
+        {
+            "node_id": "中央_R2C2",
+            "region": "中央",
+            "row": 2,
+            "col": 2,
+            "pixel_x": 578,
+            "pixel_y": 451,
+            "is_camp": false,
+            "is_initial_pos": false
+        }
+    ],
+    "camps": []
+}
