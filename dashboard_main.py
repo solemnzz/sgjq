@@ -32,6 +32,11 @@ COLOR_TAG_MAP = {
 from capture.realtime_capture import WindowCapture
 from game_analyzer import GameAnalyzer
 from game_model import BoardState, Piece, PieceTracker, GameLogicEngine, GameEvent
+from concurrent_vision_engine import (
+    MultiThreadedRecognitionEngine,
+    RecognitionTask,
+    RecognitionResult
+)
 import time
 from dataclasses import dataclass
 from typing import Dict, List, Tuple, Any, Optional
@@ -73,8 +78,10 @@ class AppState:
         self.hwnd = 0
         self.window_capture = None
         self.game_analyzer = None
+        self.concurrent_engine = None  # 新增并发引擎
         self.locked_regions = None
         self.board_roi = None
+        self.use_concurrent = False  # 是否使用并发引擎
 
 # --- GUI Application ---
 
@@ -96,6 +103,13 @@ class DashboardApp:
         self.logic_engine = GameLogicEngine()
         self.prev_state: Optional[BoardState] = None
         self.curr_state: Optional[BoardState] = None
+
+        # 性能统计
+        self.perf_stats = {
+            'total_recognitions': 0,
+            'avg_time': 0.0,
+            'last_time': 0.0
+        }
 
         # ... (UI Layout and Tag Config remains the same)
         self.info_frame = ttk.Frame(root, height=650)
@@ -127,8 +141,15 @@ class DashboardApp:
 
     def on_closing(self):
         self.is_recognizing = False
+
+        # 停止并发引擎
+        if self.app_state.concurrent_engine:
+            self.app_state.concurrent_engine.stop()
+            self.log_message("[信息] 并发引擎已停止")
+
         if self.app_state.game_analyzer:
             del self.app_state.game_analyzer
+
         if self.app_state.hwnd and win32gui.IsWindow(self.app_state.hwnd):
             try:
                 win32gui.ShowWindow(self.app_state.hwnd, win32con.SW_MINIMIZE)
@@ -140,7 +161,18 @@ class DashboardApp:
         try:
             templates_dir = "vision/new_templates"
             self.app_state.game_analyzer = GameAnalyzer(templates_dir)
-            self.log_message("--- 战情室启动成功 ---")
+
+            # 初始化并发引擎
+            try:
+                self.app_state.concurrent_engine = MultiThreadedRecognitionEngine(templates_dir)
+                self.app_state.concurrent_engine.start()
+                self.app_state.use_concurrent = True
+                self.log_message("--- 战情室启动成功 (并发模式) ---")
+                self.log_message(f"[性能] 并发引擎已启用，工作线程数: {self.app_state.concurrent_engine.max_workers}")
+            except Exception as e:
+                self.log_message(f"[警告] 并发引擎初始化失败，将使用标准模式: {e}", "p_yellow")
+                self.app_state.use_concurrent = False
+                self.log_message("--- 战情室启动成功 (标准模式) ---")
 
             if self.regions_file.exists():
                 try:
@@ -377,8 +409,15 @@ class DashboardApp:
         self.log_message("==================== 连续识别已停止 ====================", "h_default")
 
     def _continuous_recognition_worker(self):
-        # 连续识别 worker - 使用与按钮2相同的输出格式
+        """连续识别 worker - 支持并发引擎模式"""
         recognition_count = 0
+
+        # 如果使用并发引擎
+        if self.app_state.use_concurrent and self.app_state.concurrent_engine:
+            self._concurrent_mode_worker()
+            return
+
+        # 标准模式
         while self.is_recognizing:
             screenshot = self.app_state.window_capture.get_screenshot()
             if screenshot is None or not self.app_state.board_roi:
@@ -389,10 +428,21 @@ class DashboardApp:
             try:
                 # 使用与按钮2相同的识别方法和时间戳格式
                 recognition_id = time.strftime("%Y%m%d%H%M-%S")
+                start_time = time.time()
                 report = self.app_state.game_analyzer.analyze_screenshot(board_image, 0.8)
+                processing_time = time.time() - start_time
+
+                # 更新性能统计
+                self.perf_stats['last_time'] = processing_time
+                self.perf_stats['total_recognitions'] += 1
+                self.perf_stats['avg_time'] = (
+                    (self.perf_stats['avg_time'] * (self.perf_stats['total_recognitions'] - 1) + processing_time) /
+                    self.perf_stats['total_recognitions']
+                )
 
                 # 使用相同的日志输出格式
                 self.root.after(0, self.log_to_dashboard, report, recognition_id)
+                self.root.after(0, self._log_performance_stats)
 
                 recognition_count += 1
                 time.sleep(1.0)  # 每秒识别一次，避免过于频繁
@@ -400,6 +450,61 @@ class DashboardApp:
             except Exception as e:
                 self.root.after(0, self.log_message, f"[严重错误] (后台) 分析时出错: {e}", "p_red")
                 time.sleep(1.0)  # 出错时稍等再试
+
+    def _concurrent_mode_worker(self):
+        """并发模式的识别工作线程"""
+        self.root.after(0, self.log_message, "[性能] 并发模式已启动", "p_green")
+
+        while self.is_recognizing:
+            screenshot = self.app_state.window_capture.get_screenshot()
+            if screenshot is None or not self.app_state.board_roi:
+                time.sleep(0.5)
+                continue
+
+            x1, y1, x2, y2 = self.app_state.board_roi
+            board_image = screenshot[y1:y2, x1:x2].copy()
+
+            # 创建识别任务
+            task_id = time.strftime("%Y%m%d%H%M-%S")
+            task = RecognitionTask(
+                task_id=task_id,
+                image=board_image,
+                timestamp=time.time(),
+                callback=lambda result: self.root.after(0, self._handle_concurrent_result, result)
+            )
+
+            # 提交任务
+            success = self.app_state.concurrent_engine.submit_task(task)
+            if not success:
+                self.root.after(0, self.log_message, "[警告] 任务队列已满，跳过本次识别", "p_yellow")
+
+            time.sleep(1.0)  # 每秒提交一次任务
+
+    def _handle_concurrent_result(self, result: RecognitionResult):
+        """处理并发引擎的识别结果"""
+        # 更新性能统计
+        self.perf_stats['last_time'] = result.processing_time
+        self.perf_stats['total_recognitions'] += 1
+        self.perf_stats['avg_time'] = (
+            (self.perf_stats['avg_time'] * (self.perf_stats['total_recognitions'] - 1) + result.processing_time) /
+            self.perf_stats['total_recognitions']
+        )
+
+        # 显示识别结果
+        if 'error' not in result.result:
+            self.log_to_dashboard(result.result, recognition_id=result.task_id)
+            self._log_performance_stats()
+        else:
+            self.log_message(f"[错误] 识别失败: {result.result['error']}", "p_red")
+
+    def _log_performance_stats(self):
+        """显示性能统计信息"""
+        stats_text = (
+            f"[性能] 识别次数: {self.perf_stats['total_recognitions']} | "
+            f"本次耗时: {self.perf_stats['last_time']:.3f}s | "
+            f"平均耗时: {self.perf_stats['avg_time']:.3f}s"
+        )
+        self.log_message(stats_text, "p_cyan")
 
     def visualize_regions(self):
         if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
