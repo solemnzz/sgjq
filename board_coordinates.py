@@ -293,7 +293,8 @@ class BoardCoordinateSystem:
     def visualize_nodes(self, screenshot: np.ndarray,
                        show_grid: bool = True,
                        show_camps: bool = True,
-                       show_initial: bool = True) -> np.ndarray:
+                       show_initial: bool = True,
+                       region_colors_override: Dict[str, str] = None) -> np.ndarray:
         """
         可视化所有节点
 
@@ -302,20 +303,36 @@ class BoardCoordinateSystem:
             show_grid: 是否显示网格线
             show_camps: 是否高亮显示行营
             show_initial: 是否高亮显示初始位置
+            region_colors_override: 区域到棋子颜色的映射 (如 {"上方": "green"})
 
         Returns:
             可视化图像
         """
         vis_img = screenshot.copy()
 
-        # 定义区域到玩家颜色的映射 (BGR格式)
-        region_colors = {
-            "上方": (0, 255, 0),      # 绿色 (Green player)
-            "下方": (255, 0, 0),      # 蓝色 (Blue player)
-            "左侧": (255, 0, 255),    # 紫色 (Purple player)
-            "右侧": (0, 165, 255),    # 橙色 (Orange player)
-            "中央": (255, 255, 255)   # 白色 (Center area)
+        # 棋子颜色到BGR的映射
+        piece_color_to_bgr = {
+            "blue": (255, 0, 0),       # 蓝色
+            "green": (0, 255, 0),      # 绿色
+            "orange": (0, 165, 255),   # 橙色
+            "purple": (255, 0, 255),   # 紫色
         }
+
+        # 如果提供了实际颜色映射，使用它；否则使用默认
+        if region_colors_override:
+            region_colors = {}
+            for region, piece_color in region_colors_override.items():
+                region_colors[region] = piece_color_to_bgr.get(piece_color, (128, 128, 128))
+            region_colors["中央"] = (255, 255, 255)  # 中央始终白色
+        else:
+            # 默认映射（可能不准确）
+            region_colors = {
+                "上方": (0, 255, 0),      # 默认绿色
+                "下方": (255, 0, 0),      # 默认蓝色
+                "左侧": (255, 0, 255),    # 默认紫色
+                "右侧": (0, 165, 255),    # 默认橙色
+                "中央": (255, 255, 255)   # 白色
+            }
 
         # 绘制所有节点
         for node in self.nodes:

@@ -866,39 +866,69 @@ class DashboardApp:
                     for node in self.app_state.coord_system.nodes:
                         node.is_camp = False
 
-                    # 重新检测
-                    camps = self.app_state.camp_detector.detect_camps(
-                        screenshot,
-                        self.app_state.locked_regions
-                    )
+                    # 尝试多个阈值
+                    thresholds = [0.7, 0.65, 0.6, 0.55, 0.5]
+                    camps = []
 
-                    if camps:
-                        for camp in camps:
-                            self.app_state.coord_system.add_camp(camp)
-                        self.log_message(f"[成功] 检测到 {len(camps)} 个行营位置", "p_green")
-                    else:
-                        self.log_message("[警告] 未检测到行营，尝试降低阈值...", "p_yellow")
-                        # 尝试更低的阈值
-                        self.app_state.camp_detector.match_threshold = 0.6
+                    for threshold in thresholds:
+                        self.app_state.camp_detector.match_threshold = threshold
                         camps = self.app_state.camp_detector.detect_camps(
                             screenshot,
                             self.app_state.locked_regions
                         )
-                        if camps:
-                            for camp in camps:
-                                self.app_state.coord_system.add_camp(camp)
-                            self.log_message(f"[成功] 使用较低阈值检测到 {len(camps)} 个行营", "p_green")
-                        else:
-                            self.log_message("[警告] 仍未检测到行营，可能模板不匹配", "p_yellow")
+                        if len(camps) >= 8:  # 至少检测到8个行营（每个区域2个）
+                            break
+
+                    if camps:
+                        for camp in camps:
+                            self.app_state.coord_system.add_camp(camp)
+                        self.log_message(f"[成功] 检测到 {len(camps)} 个行营 (阈值={threshold:.2f})", "p_green")
+                    else:
+                        self.log_message("[警告] 未检测到行营，可能模板不匹配", "p_yellow")
                 except Exception as e:
                     self.log_message(f"[警告] 行营检测失败: {e}", "p_yellow")
 
-            # 使用坐标系统的可视化方法
+            # 检测各区域的实际棋子颜色（关键修复！）
+            self.log_message("[信息] 正在检测各区域玩家颜色...")
+            region_to_color = {}
+            try:
+                # 使用game_analyzer检测棋子
+                detections = self.app_state.game_analyzer.get_all_detections(screenshot, 0.7)
+
+                # 统计每个区域的棋子颜色
+                for det in detections:
+                    px, py = det.location
+                    color = det.color
+
+                    # 判断属于哪个区域
+                    for region_name, (x1, y1, x2, y2) in self.app_state.locked_regions.items():
+                        if region_name == "中央":
+                            continue
+                        if x1 <= px < x2 and y1 <= py < y2:
+                            if region_name not in region_to_color:
+                                region_to_color[region_name] = {}
+                            region_to_color[region_name][color] = region_to_color[region_name].get(color, 0) + 1
+                            break
+
+                # 为每个区域选择最多的颜色
+                final_region_colors = {}
+                for region, color_counts in region_to_color.items():
+                    main_color = max(color_counts.items(), key=lambda x: x[1])[0]
+                    final_region_colors[region] = main_color
+
+                self.log_message(f"[成功] 检测到区域颜色: {final_region_colors}", "p_green")
+
+            except Exception as e:
+                self.log_message(f"[警告] 颜色检测失败: {e}", "p_yellow")
+                final_region_colors = {}
+
+            # 使用坐标系统的可视化方法（传入颜色映射）
             vis_image = self.app_state.coord_system.visualize_nodes(
                 screenshot.copy(),
                 show_grid=True,
                 show_camps=True,
-                show_initial=True
+                show_initial=True,
+                region_colors_override=final_region_colors  # 传入实际颜色
             )
 
             # 显示结果
