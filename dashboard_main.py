@@ -855,6 +855,44 @@ class DashboardApp:
                     self.log_message("[错误] 坐标系统未初始化，请先运行一次识别。", "p_red")
                     return
 
+            # 重新检测行营（关键修复！）
+            if self.app_state.camp_detector:
+                self.log_message("[信息] 正在实时检测行营位置...")
+                try:
+                    # 清空之前的行营数据
+                    self.app_state.coord_system.camps.clear()
+
+                    # 重置所有节点的行营标记
+                    for node in self.app_state.coord_system.nodes:
+                        node.is_camp = False
+
+                    # 重新检测
+                    camps = self.app_state.camp_detector.detect_camps(
+                        screenshot,
+                        self.app_state.locked_regions
+                    )
+
+                    if camps:
+                        for camp in camps:
+                            self.app_state.coord_system.add_camp(camp)
+                        self.log_message(f"[成功] 检测到 {len(camps)} 个行营位置", "p_green")
+                    else:
+                        self.log_message("[警告] 未检测到行营，尝试降低阈值...", "p_yellow")
+                        # 尝试更低的阈值
+                        self.app_state.camp_detector.match_threshold = 0.6
+                        camps = self.app_state.camp_detector.detect_camps(
+                            screenshot,
+                            self.app_state.locked_regions
+                        )
+                        if camps:
+                            for camp in camps:
+                                self.app_state.coord_system.add_camp(camp)
+                            self.log_message(f"[成功] 使用较低阈值检测到 {len(camps)} 个行营", "p_green")
+                        else:
+                            self.log_message("[警告] 仍未检测到行营，可能模板不匹配", "p_yellow")
+                except Exception as e:
+                    self.log_message(f"[警告] 行营检测失败: {e}", "p_yellow")
+
             # 使用坐标系统的可视化方法
             vis_image = self.app_state.coord_system.visualize_nodes(
                 screenshot.copy(),
