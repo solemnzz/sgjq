@@ -37,6 +37,7 @@ class RecognitionResult:
     result: Any
     timestamp: float
     processing_time: float
+    callback: Optional[Callable] = None  # 添加callback属性
 
 class ThreadSafeImageBuffer:
     """线程安全的图像缓冲区"""
@@ -345,7 +346,8 @@ class MultiThreadedRecognitionEngine:
                 task_id=task.task_id,
                 result=report,
                 timestamp=task.timestamp,
-                processing_time=processing_time
+                processing_time=processing_time,
+                callback=task.callback  # 传递callback
             )
 
         except Exception as e:
@@ -354,7 +356,8 @@ class MultiThreadedRecognitionEngine:
                 task_id=task.task_id,
                 result={'error': str(e)},
                 timestamp=task.timestamp,
-                processing_time=time.time() - start_time
+                processing_time=time.time() - start_time,
+                callback=task.callback  # 传递callback
             )
 
     def _non_max_suppression(self, detections: List[DetectionResult],
