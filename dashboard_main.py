@@ -866,17 +866,20 @@ class DashboardApp:
                     for node in self.app_state.coord_system.nodes:
                         node.is_camp = False
 
-                    # 尝试多个阈值
-                    thresholds = [0.7, 0.65, 0.6, 0.55, 0.5]
+                    # 尝试多个阈值，寻找最佳匹配
+                    thresholds = [0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3]
                     camps = []
+                    threshold = 0.7  # 默认值
 
                     for threshold in thresholds:
                         self.app_state.camp_detector.match_threshold = threshold
                         camps = self.app_state.camp_detector.detect_camps(
                             screenshot,
-                            self.app_state.locked_regions
+                            self.app_state.locked_regions,
+                            expected_per_region=5  # 每个区域5个行营
                         )
-                        if len(camps) >= 8:  # 至少检测到8个行营（每个区域2个）
+                        # 理想情况：4个玩家区域 × 5个行营 = 20个
+                        if len(camps) >= 18:  # 至少检测到18个(允许有2个误差)
                             break
 
                     if camps:

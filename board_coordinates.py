@@ -451,7 +451,7 @@ class CampDetector:
     """
     行营检测器
 
-    使用template_xingying.png模板检测10个行营位置
+    使用template_xingying.png模板检测20个行营位置（4个玩家区域 × 5个行营）
     """
 
     def __init__(self, template_path: str, match_threshold: float = 0.7):
@@ -472,14 +472,14 @@ class CampDetector:
 
     def detect_camps(self, board_image: np.ndarray,
                     regions: Dict[str, Tuple[int, int, int, int]],
-                    expected_per_region: int = 2) -> List[CampInfo]:
+                    expected_per_region: int = 5) -> List[CampInfo]:
         """
         检测所有行营
 
         Args:
             board_image: 棋盘图像
             regions: 区域字典
-            expected_per_region: 每个玩家区域预期的行营数量
+            expected_per_region: 每个玩家区域预期的行营数量 (四国军棋是5个)
 
         Returns:
             检测到的行营列表
