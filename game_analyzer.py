@@ -3,9 +3,17 @@ import numpy as np
 from pathlib import Path
 from typing import List, Dict, Tuple, Any
 from collections import Counter
-from sklearn.cluster import KMeans
 from dataclasses import dataclass
 from multiprocessing import Pool, cpu_count
+
+# sklearn 延迟导入 - 只在需要时加载，避免multiprocessing内存问题
+_KMeans = None
+def _get_kmeans():
+    global _KMeans
+    if _KMeans is None:
+        from sklearn.cluster import KMeans
+        _KMeans = KMeans
+    return _KMeans
 
 # --- 导入核心模块 ---
 from vision.templates_manager import TemplatesManager
@@ -215,6 +223,8 @@ class GameAnalyzer:
         num_clusters = min(4, len(detections))
         if num_clusters < 4: return {"未知": (0,0,img_w,img_h)}
         centers = [(det.location[0], det.location[1]) for det in detections]
+        # 延迟导入 KMeans
+        KMeans = _get_kmeans()
         kmeans = KMeans(n_clusters=num_clusters, random_state=0, n_init='auto').fit(centers)
         clustered_dets = {i: [] for i in range(num_clusters)}
         for i, det in enumerate(detections): clustered_dets[kmeans.labels_[i]].append(det)
