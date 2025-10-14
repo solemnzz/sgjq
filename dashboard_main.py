@@ -271,7 +271,7 @@ class DashboardApp:
             button = ttk.Button(button_frame_2, text=text, width=12)
             button.pack(side="left", fill="x", expand=True, padx=5)
             if i == 0: button.config(command=self.visualize_regions)
-            elif i == 1: button.config(command=self.visualize_plus_region)
+            elif i == 1: button.config(command=self.adjust_node_positions)
             elif i == 2: button.config(command=self.visualize_all_nodes)
         for i, text in enumerate(buttons_row3):
             button = ttk.Button(button_frame_3, text=text, width=12)
@@ -981,6 +981,221 @@ class DashboardApp:
 
         except Exception as e:
             self.log_message(f"[错误] 可视化节点时出错: {e}", "p_red")
+            import traceback
+            self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
+
+    def adjust_node_positions(self):
+        """按钮6: 交互式节点位置调节"""
+        if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
+            self.log_message("[错误] 请先成功检测游戏窗口。", "p_red")
+            return
+
+        screenshot = self.app_state.window_capture.get_screenshot()
+        if screenshot is None:
+            self.log_message("[错误] 获取截图失败。", "p_red")
+            return
+
+        if not self.app_state.locked_regions:
+            self.log_message("[错误] 区域数据未锁定，请先运行一次识别。", "p_red")
+            return
+
+        self.log_message("[信息] 启动交互式节点位置调节...", "h_default")
+        self.log_message("[提示] 鼠标左键拖动节点，右键删除节点，S键保存，ESC键退出", "p_cyan")
+
+        try:
+            # 确保坐标系统已初始化
+            if not self.app_state.coord_system:
+                self.app_state.coord_system = BoardCoordinateSystem(self.app_state.locked_regions)
+
+            # 复制节点列表以便修改
+            import copy
+            from board_coordinates import NodeInfo
+
+            # 用于存储调整量
+            node_adjustments = {}  # {node_id: (dx, dy)}
+            region_offsets = {
+                "上方": [0, 0],
+                "下方": [0, 0],
+                "左侧": [0, 0],
+                "右侧": [0, 0],
+                "中央": [0, 0]
+            }
+
+            # 交互状态
+            selected_node = None
+            drag_start = None
+            window_name = "节点位置调节 - 鼠标拖动节点，S保存，ESC退出"
+
+            def mouse_callback(event, x, y, flags, param):
+                nonlocal selected_node, drag_start
+
+                if event == cv2.EVENT_LBUTTONDOWN:
+                    # 查找最近的节点
+                    min_dist = float('inf')
+                    nearest_node = None
+                    for node in self.app_state.coord_system.nodes:
+                        # 计算当前显示位置（原始位置+调整量）
+                        adjustment = node_adjustments.get(node.node_id, (0, 0))
+                        display_x = node.pixel_x + adjustment[0]
+                        display_y = node.pixel_y + adjustment[1]
+
+                        dist = ((display_x - x)**2 + (display_y - y)**2)**0.5
+                        if dist < min_dist and dist < 20:  # 20像素容差
+                            min_dist = dist
+                            nearest_node = node
+
+                    if nearest_node:
+                        selected_node = nearest_node
+                        adjustment = node_adjustments.get(selected_node.node_id, (0, 0))
+                        drag_start = (x - adjustment[0], y - adjustment[1])
+
+                elif event == cv2.EVENT_MOUSEMOVE and selected_node and drag_start:
+                    # 拖动节点
+                    dx = x - drag_start[0]
+                    dy = y - drag_start[1]
+                    node_adjustments[selected_node.node_id] = (dx, dy)
+
+                elif event == cv2.EVENT_LBUTTONUP:
+                    # 结束拖动，统计区域偏移
+                    if selected_node:
+                        # 更新该区域的平均偏移
+                        region = selected_node.region
+                        region_nodes = [n for n in self.app_state.coord_system.nodes if n.region == region]
+
+                        total_dx = 0
+                        total_dy = 0
+                        count = 0
+                        for node in region_nodes:
+                            if node.node_id in node_adjustments:
+                                dx, dy = node_adjustments[node.node_id]
+                                total_dx += dx
+                                total_dy += dy
+                                count += 1
+
+                        if count > 0:
+                            avg_dx = int(total_dx / count)
+                            avg_dy = int(total_dy / count)
+                            region_offsets[region] = [avg_dx, avg_dy]
+
+                    selected_node = None
+                    drag_start = None
+
+            # 创建窗口并设置鼠标回调
+            cv2.namedWindow(window_name)
+            cv2.setMouseCallback(window_name, mouse_callback)
+
+            while True:
+                # 绘制可视化图像
+                vis_image = screenshot.copy()
+
+                # 绘制所有节点
+                for node in self.app_state.coord_system.nodes:
+                    adjustment = node_adjustments.get(node.node_id, (0, 0))
+                    display_x = node.pixel_x + adjustment[0]
+                    display_y = node.pixel_y + adjustment[1]
+
+                    # 节点颜色
+                    if node == selected_node:
+                        color = (0, 0, 255)  # 选中节点为红色
+                        radius = 8
+                    elif node.is_camp:
+                        color = (255, 0, 255)  # 行营为紫色
+                        radius = 6
+                    else:
+                        color = (0, 255, 0)  # 普通节点为绿色
+                        radius = 4
+
+                    cv2.circle(vis_image, (display_x, display_y), radius, color, -1)
+                    cv2.circle(vis_image, (display_x, display_y), radius + 2, color, 1)
+
+                # 显示当前区域偏移信息
+                info_y = 30
+                cv2.putText(vis_image, "区域偏移量:", (10, info_y),
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                cv2.putText(vis_image, "区域偏移量:", (10, info_y),
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
+                info_y += 25
+
+                for region in ["上方", "下方", "左侧", "右侧", "中央"]:
+                    offset = region_offsets[region]
+                    if offset[0] != 0 or offset[1] != 0:
+                        text = f"{region}: 右移{offset[0]:+d}px, 下移{offset[1]:+d}px"
+                        cv2.putText(vis_image, text, (10, info_y),
+                                   cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
+                        cv2.putText(vis_image, text, (10, info_y),
+                                   cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
+                        info_y += 22
+
+                # 显示帮助信息
+                help_y = vis_image.shape[0] - 60
+                help_texts = [
+                    "鼠标左键: 拖动节点",
+                    "S键: 保存配置",
+                    "ESC键: 退出"
+                ]
+                for text in help_texts:
+                    cv2.putText(vis_image, text, (10, help_y),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                    cv2.putText(vis_image, text, (10, help_y),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
+                    help_y += 22
+
+                cv2.imshow(window_name, vis_image)
+
+                # 处理按键
+                key = cv2.waitKey(10) & 0xFF
+                if key == 27:  # ESC退出
+                    break
+                elif key == ord('s') or key == ord('S'):  # 保存
+                    # 保存到配置文件
+                    from pathlib import Path
+                    config_file = Path("config/coordinate_config.py")
+
+                    # 读取现有配置
+                    with open(config_file, 'r', encoding='utf-8') as f:
+                        content = f.read()
+
+                    # 启用调整
+                    import re
+                    content = re.sub(
+                        r'ENABLE_POSITION_ADJUSTMENT\s*=\s*False',
+                        'ENABLE_POSITION_ADJUSTMENT = True',
+                        content
+                    )
+
+                    # 更新偏移量
+                    region_offsets_str = "    REGION_OFFSETS = {\n"
+                    for region in ["上方", "下方", "左侧", "右侧", "中央"]:
+                        offset = region_offsets[region]
+                        region_offsets_str += f'        "{region}": ({offset[0]}, {offset[1]}),\n'
+                    region_offsets_str += "    }"
+
+                    content = re.sub(
+                        r'REGION_OFFSETS\s*=\s*\{[^}]+\}',
+                        region_offsets_str.strip(),
+                        content,
+                        flags=re.DOTALL
+                    )
+
+                    # 保存
+                    with open(config_file, 'w', encoding='utf-8') as f:
+                        f.write(content)
+
+                    self.log_message(f"[成功] 配置已保存到: {config_file}", "p_green")
+                    self.log_message("[信息] 当前偏移量:", "p_cyan")
+                    for region in ["上方", "下方", "左侧", "右侧", "中央"]:
+                        offset = region_offsets[region]
+                        if offset[0] != 0 or offset[1] != 0:
+                            self.log_message(f"  {region}: 右移{offset[0]:+d}px, 下移{offset[1]:+d}px", "p_cyan")
+
+                    self.log_message("[提示] 重启程序后生效", "p_yellow")
+                    break
+
+            cv2.destroyWindow(window_name)
+            self._force_set_topmost()
+
+        except Exception as e:
+            self.log_message(f"[错误] 节点调节时出错: {e}", "p_red")
             import traceback
             self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
 
