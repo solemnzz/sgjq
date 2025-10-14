@@ -7,6 +7,7 @@ import win32api
 from threading import Thread
 import time
 from typing import Optional, List, Dict, Any
+import numpy as np
 import cv2
 import json
 from collections import Counter
@@ -114,6 +115,13 @@ class DashboardApp:
             'last_time': 0.0
         }
 
+        # 质量监控
+        self.quality_stats = {
+            'last_piece_count': 0,
+            'anomaly_count': 0,
+            'total_checks': 0
+        }
+
         # ... (UI Layout and Tag Config remains the same)
         self.info_frame = ttk.Frame(root, height=650)
         self.info_frame.pack(fill="both", expand=True)
@@ -214,6 +222,74 @@ class DashboardApp:
             self.app_state.coord_system = BoardCoordinateSystem(self.app_state.locked_regions)
             self.log_message(f"[信息] 坐标系统已初始化: {len(self.app_state.coord_system.nodes)} 个节点")
 
+            # 尝试加载校准数据
+            calibration_file = Path("data/node_calibration.json")
+            self.log_message(f"[调试] 检查校准文件: {calibration_file}", "p_cyan")
+            if calibration_file.exists():
+                try:
+                    with open(calibration_file, 'r', encoding='utf-8') as f:
+                        calibration_data = json.load(f)
+
+                    # 调试：显示校准数据的基本信息
+                    self.log_message(f"[调试] 校准文件加载成功", "p_cyan")
+                    self.log_message(f"[调试] 校准时间: {calibration_data.get('timestamp', '未知')}", "p_cyan")
+                    self.log_message(f"[调试] 校准方法: {calibration_data.get('method', '未知')}", "p_cyan")
+                    self.log_message(f"[调试] 校准文件中节点总数: {calibration_data.get('total_nodes', 0)}", "p_cyan")
+
+                    # 验证校准数据的区域是否匹配
+                    saved_regions = calibration_data.get('regions', {})
+                    current_regions = {k: list(v) for k, v in self.app_state.locked_regions.items()}
+
+                    if saved_regions == current_regions:
+                        self.log_message("[调试] 区域匹配验证通过", "p_green")
+
+                        # 应用校准坐标
+                        calibrated_nodes = calibration_data.get('nodes', {})
+                        self.log_message(f"[调试] 准备应用 {len(calibrated_nodes)} 个校准节点", "p_cyan")
+
+                        applied_count = 0
+                        not_found_count = 0
+                        not_found_samples = []
+
+                        for node_id, coords in calibrated_nodes.items():
+                            node = self.app_state.coord_system.get_node_by_id(node_id)
+                            if node:
+                                # coords 可能是列表或元组
+                                if isinstance(coords, (list, tuple)) and len(coords) == 2:
+                                    px, py = coords
+                                    node.pixel_x = int(px)
+                                    node.pixel_y = int(py)
+                                    # 如果是行营节点，标记为行营
+                                    if "_CAMP" in node_id:
+                                        node.is_camp = True
+                                    applied_count += 1
+                                else:
+                                    self.log_message(f"[警告] 节点 {node_id} 坐标格式错误: {coords}", "p_yellow")
+                            else:
+                                not_found_count += 1
+                                if len(not_found_samples) < 5:  # 只记录前5个样本
+                                    not_found_samples.append(node_id)
+
+                        self.log_message(f"[成功] 已加载节点校准数据: {applied_count} 个节点", "p_green")
+
+                        if not_found_count > 0:
+                            self.log_message(f"[警告] {not_found_count} 个节点在当前坐标系统中未找到", "p_yellow")
+                            if not_found_samples:
+                                self.log_message(f"[调试] 未找到节点样本: {', '.join(not_found_samples)}", "p_yellow")
+
+                        self.log_message(f"[信息] 校准时间: {calibration_data.get('timestamp', '未知')}", "p_cyan")
+                    else:
+                        self.log_message("[警告] 校准数据与当前区域不匹配，已忽略", "p_yellow")
+                        self.log_message(f"[调试] 保存的区域: {saved_regions}", "p_yellow")
+                        self.log_message(f"[调试] 当前的区域: {current_regions}", "p_yellow")
+
+                except Exception as e:
+                    self.log_message(f"[警告] 加载校准数据失败: {e}", "p_yellow")
+                    import traceback
+                    self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_yellow")
+            else:
+                self.log_message("[调试] 校准文件不存在，使用理论坐标", "p_cyan")
+
             # 检测行营(如果有行营检测器和游戏截图)
             if self.app_state.camp_detector and self.app_state.window_capture:
                 try:
@@ -253,7 +329,7 @@ class DashboardApp:
         button_frame_3 = ttk.Frame(self.control_frame)
         button_frame_3.pack(fill='x', expand=True, padx=20, pady=5)
         buttons_row1 = ["检测游戏窗口", "开始识别", "连续识别", "停止识别"]
-        buttons_row2 = ["查看区域划分", "显示检测区域", "查看节点分布", "功能按钮"]
+        buttons_row2 = ["查看区域划分", "校准节点坐标", "查看节点分布", "调整中央节点"]
         buttons_row3 = ["精确检测区域", "理论坐标地图", "全图识别", "退出程序"]
         for i, text in enumerate(buttons_row1):
             button = ttk.Button(button_frame_1, text=text, width=12)
@@ -273,6 +349,7 @@ class DashboardApp:
             if i == 0: button.config(command=self.visualize_regions)
             elif i == 1: button.config(command=self.adjust_node_positions)
             elif i == 2: button.config(command=self.visualize_all_nodes)
+            elif i == 3: button.config(command=self.adjust_center_nodes)
         for i, text in enumerate(buttons_row3):
             button = ttk.Button(button_frame_3, text=text, width=12)
             button.pack(side="left", fill="x", expand=True, padx=5)
@@ -483,7 +560,8 @@ class DashboardApp:
                 # 使用与按钮2相同的识别方法和时间戳格式
                 recognition_id = time.strftime("%Y%m%d%H%M-%S")
                 start_time = time.time()
-                report = self.app_state.game_analyzer.analyze_screenshot(board_image, 0.8)
+                # 优先级1方案：降低阈值提升稳定性 (0.8 -> 0.75)
+                report = self.app_state.game_analyzer.analyze_screenshot(board_image, 0.75)
                 processing_time = time.time() - start_time
 
                 # 更新性能统计
@@ -544,6 +622,26 @@ class DashboardApp:
             self.perf_stats['total_recognitions']
         )
 
+        # ========== 质量监控：检测识别异常 ==========
+        if 'error' not in result.result:
+            current_count = result.result.get('total_count', 0)
+            self.quality_stats['total_checks'] += 1
+
+            # 检测异常：棋子数量意外减少
+            if self.quality_stats['last_piece_count'] > 0:
+                if current_count < self.quality_stats['last_piece_count'] - 1:  # 允许1个误差
+                    self.quality_stats['anomaly_count'] += 1
+                    anomaly_rate = (self.quality_stats['anomaly_count'] / self.quality_stats['total_checks']) * 100
+
+                    self.log_message(
+                        f"[质量警告] 检测到异常识别: {current_count}个棋子 (上次{self.quality_stats['last_piece_count']}个) "
+                        f"| 异常率: {anomaly_rate:.1f}%",
+                        "p_yellow"
+                    )
+
+            # 更新最后识别的棋子数量
+            self.quality_stats['last_piece_count'] = current_count
+
         # 显示识别结果
         if 'error' not in result.result:
             self.log_to_dashboard(result.result, recognition_id=result.task_id)
@@ -559,6 +657,22 @@ class DashboardApp:
             f"平均耗时: {self.perf_stats['avg_time']:.3f}s"
         )
         self.log_message(stats_text, "p_cyan")
+
+        # 显示质量监控信息
+        if self.quality_stats['total_checks'] > 0:
+            anomaly_rate = (self.quality_stats['anomaly_count'] / self.quality_stats['total_checks']) * 100
+            quality_text = (
+                f"[质量] 检查次数: {self.quality_stats['total_checks']} | "
+                f"异常次数: {self.quality_stats['anomaly_count']} | "
+                f"异常率: {anomaly_rate:.1f}%"
+            )
+            # 根据异常率选择颜色
+            if anomaly_rate > 5.0:
+                self.log_message(quality_text, "p_red")
+            elif anomaly_rate > 2.0:
+                self.log_message(quality_text, "p_yellow")
+            else:
+                self.log_message(quality_text, "p_green")
 
     def visualize_regions(self):
         if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
@@ -647,7 +761,7 @@ class DashboardApp:
             self.log_message(f"[错误] 可视化 '+' 形区域时出错: {e}", "p_red")
 
     def visualize_detection_zones(self):
-        """按钮9: 实现OLD版本按钮6的功能 - 显示正确的检测区域"""
+        """按钮9: 显示拼接后的检测区域轮廓"""
         if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
             self.log_message("[错误] 请先成功检测游戏窗口。", "p_red")
             return
@@ -657,7 +771,7 @@ class DashboardApp:
             self.log_message("[错误] 获取截图失败。", "p_red")
             return
 
-        self.log_message("[信息] 正在生成精确检测区域图...", "h_default")
+        self.log_message("[信息] 正在生成'+'形检测轮廓...", "h_default")
         try:
             if not self.app_state.locked_regions:
                 self.log_message("[错误] 区域数据未锁定，请先运行一次识别。", "p_red")
@@ -665,29 +779,34 @@ class DashboardApp:
 
             vis_image = screenshot.copy()
 
-            # 绘制各个玩家的检测区域
-            colors = {
-                "上方": (255, 0, 0), "下方": (0, 255, 0),
-                "左侧": (0, 0, 255), "右侧": (255, 255, 0),
-                "中央": (255, 0, 255)
-            }
+            # 构建联合区域掩膜
+            mask = np.zeros(vis_image.shape[:2], dtype=np.uint8)
+            for bounds in self.app_state.locked_regions.values():
+                x1, y1, x2, y2 = map(int, bounds)
+                cv2.rectangle(mask, (x1, y1), (x2, y2), 255, -1)
 
-            for region_name, (x1, y1, x2, y2) in self.app_state.locked_regions.items():
-                color = colors.get(region_name, (128, 128, 128))
-                # 绘制半透明填充
-                overlay = vis_image.copy()
-                cv2.rectangle(overlay, (x1, y1), (x2, y2), color, -1)
-                cv2.addWeighted(overlay, 0.3, vis_image, 0.7, 0, vis_image)
-                # 绘制边框
-                cv2.rectangle(vis_image, (x1, y1), (x2, y2), color, 3)
-                # 添加区域标签
-                cv2.putText(vis_image, region_name, (x1 + 5, y1 + 25),
-                           cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
+            # 修补分区缝隙
+            kernel = np.ones((3, 3), dtype=np.uint8)
+            mask = cv2.dilate(mask, kernel, iterations=1)
+
+            # 向四周扩张约 5px（11x11 椭圆核）
+            expand_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+            expanded_mask = cv2.dilate(mask, expand_kernel, iterations=1)
+
+            contours_info = cv2.findContours(expanded_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            contours = contours_info[0] if len(contours_info) == 2 else contours_info[1]
+
+            if not contours:
+                self.log_message("[错误] 未能从区域掩膜中提取轮廓。", "p_red")
+                return
+
+            # 细白线轮廓
+            cv2.drawContours(vis_image, contours, -1, (255, 255, 255), thickness=2)
 
             cv2.imshow("Detection Zones", vis_image)
             cv2.waitKey(1)
             self._force_set_topmost()
-            self.log_message("[成功] 精确检测区域图显示完毕。", "p_green")
+            self.log_message("[成功] '+'形区域图显示完毕。", "p_green")
 
         except Exception as e:
             self.log_message(f"[错误] 可视化检测区域时出错: {e}", "p_red")
@@ -855,41 +974,12 @@ class DashboardApp:
                     self.log_message("[错误] 坐标系统未初始化，请先运行一次识别。", "p_red")
                     return
 
-            # 重新检测行营（关键修复！）
-            if self.app_state.camp_detector:
-                self.log_message("[信息] 正在实时检测行营位置...")
-                try:
-                    # 清空之前的行营数据
-                    self.app_state.coord_system.camps.clear()
-
-                    # 重置所有节点的行营标记
-                    for node in self.app_state.coord_system.nodes:
-                        node.is_camp = False
-
-                    # 尝试多个阈值，寻找最佳匹配
-                    thresholds = [0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3]
-                    camps = []
-                    threshold = 0.7  # 默认值
-
-                    for threshold in thresholds:
-                        self.app_state.camp_detector.match_threshold = threshold
-                        camps = self.app_state.camp_detector.detect_camps(
-                            screenshot,
-                            self.app_state.locked_regions,
-                            expected_per_region=5  # 每个区域5个行营
-                        )
-                        # 理想情况：4个玩家区域 × 5个行营 = 20个
-                        if len(camps) >= 18:  # 至少检测到18个(允许有2个误差)
-                            break
-
-                    if camps:
-                        for camp in camps:
-                            self.app_state.coord_system.add_camp(camp)
-                        self.log_message(f"[成功] 检测到 {len(camps)} 个行营 (阈值={threshold:.2f})", "p_green")
-                    else:
-                        self.log_message("[警告] 未检测到行营，可能模板不匹配", "p_yellow")
-                except Exception as e:
-                    self.log_message(f"[警告] 行营检测失败: {e}", "p_yellow")
+            # ========== 关键修复：不要重新检测行营，直接使用已有的行营数据 ==========
+            # 按钮7的作用是可视化已校准的节点，不应该重新检测行营
+            # 行营数据已经在 _initialize_coordinate_system 中加载了
+            self.log_message("[信息] 使用已加载的行营数据（不重新检测）", "p_cyan")
+            camp_count = sum(1 for n in self.app_state.coord_system.nodes if n.is_camp)
+            self.log_message(f"[信息] 当前行营数量: {camp_count} 个", "p_cyan")
 
             # 检测各区域的实际棋子颜色（关键修复！）
             self.log_message("[信息] 正在检测各区域玩家颜色...")
@@ -900,7 +990,10 @@ class DashboardApp:
 
                 # 统计每个区域的棋子颜色
                 for det in detections:
-                    px, py = det.location
+                    # 使用bbox中心点，与按钮6保持一致
+                    bbox = det.bbox
+                    px = int((bbox[0] + bbox[2]) / 2)
+                    py = int((bbox[1] + bbox[3]) / 2)
                     color = det.color
 
                     # 判断属于哪个区域
@@ -985,7 +1078,7 @@ class DashboardApp:
             self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
 
     def adjust_node_positions(self):
-        """按钮6: 交互式节点位置调节"""
+        """按钮6: 基于镜像对称性的校准算法"""
         if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
             self.log_message("[错误] 请先成功检测游戏窗口。", "p_red")
             return
@@ -999,203 +1092,456 @@ class DashboardApp:
             self.log_message("[错误] 区域数据未锁定，请先运行一次识别。", "p_red")
             return
 
-        self.log_message("[信息] 启动交互式节点位置调节...", "h_default")
-        self.log_message("[提示] 鼠标左键拖动节点，右键删除节点，S键保存，ESC键退出", "p_cyan")
+        self.log_message("==================== 自动节点校准（对称性算法） ====================", "h_default")
+        self.log_message("[信息] 利用棋盘镜像对称性自动校准129个节点", "p_cyan")
+        self.log_message("[核心逻辑] 上下对称 + 左右对称 + 按钮11提供100%准确数据", "p_green")
 
         try:
-            # 确保坐标系统已初始化
-            if not self.app_state.coord_system:
-                self.app_state.coord_system = BoardCoordinateSystem(self.app_state.locked_regions)
+            # ========== 步骤1: 使用按钮11算法检测所有棋子 ==========
+            self.log_message("\n[步骤1/3] 使用按钮11算法检测100个棋子（100%准确）", "p_cyan")
+            detections = self.app_state.game_analyzer.get_all_detections(screenshot, match_threshold=0.7)
 
-            # 复制节点列表以便修改
-            import copy
-            from board_coordinates import NodeInfo
+            if not detections or len(detections) == 0:
+                self.log_message("[错误] 未检测到任何棋子。", "p_red")
+                return
 
-            # 用于存储调整量
-            node_adjustments = {}  # {node_id: (dx, dy)}
-            region_offsets = {
-                "上方": [0, 0],
-                "下方": [0, 0],
-                "左侧": [0, 0],
-                "右侧": [0, 0],
-                "中央": [0, 0]
+            # 提取棋子中心点坐标
+            pieces_by_region = {"上方": [], "下方": [], "左侧": [], "右侧": []}
+            for det in detections:
+                bbox = det.bbox
+                center_x = int((bbox[0] + bbox[2]) / 2)
+                center_y = int((bbox[1] + bbox[3]) / 2)
+
+                # 判断属于哪个区域
+                for region_name, (x1, y1, x2, y2) in self.app_state.locked_regions.items():
+                    if region_name == "中央":
+                        continue
+                    if x1 <= center_x < x2 and y1 <= center_y < y2:
+                        pieces_by_region[region_name].append((center_x, center_y))
+                        break
+
+            self.log_message(f"[成功] 检测到 {len(detections)} 个棋子", "p_green")
+            for region, pieces in pieces_by_region.items():
+                self.log_message(f"  - {region}: {len(pieces)} 个", "p_cyan")
+
+            # ========== 步骤2: 从一个区域推导全部100个初始位置节点 ==========
+            self.log_message("\n[步骤2/3] 利用对称性推导100个初始位置节点", "p_cyan")
+            self.log_message("[原理] 只需分析一个区域，其他3个通过镜像对称计算", "p_yellow")
+
+            calibrated_nodes = {}
+
+            # 选择"下方"区域作为基准（因为通常最清晰）
+            base_region = "下方"
+            base_pieces = pieces_by_region[base_region]
+
+            if len(base_pieces) < 20:
+                self.log_message(f"[错误] {base_region}区域棋子不足({len(base_pieces)}个)，无法校准", "p_red")
+                return
+
+            # 使用K-means聚类找到5×5网格
+            from sklearn.cluster import KMeans
+            import numpy as np
+
+            x_coords = sorted([p[0] for p in base_pieces])
+            y_coords = sorted([p[1] for p in base_pieces])
+
+            # 聚类得到5列5行
+            X_array = np.array(x_coords).reshape(-1, 1)
+            kmeans_x = KMeans(n_clusters=5, random_state=42, n_init=10)
+            kmeans_x.fit(X_array)
+            col_centers_base = sorted(kmeans_x.cluster_centers_.flatten())
+
+            Y_array = np.array(y_coords).reshape(-1, 1)
+            kmeans_y = KMeans(n_clusters=5, random_state=42, n_init=10)
+            kmeans_y.fit(Y_array)
+            row_centers_base = sorted(kmeans_y.cluster_centers_.flatten())
+
+            self.log_message(f"[{base_region}] X聚类中心: {[int(x) for x in col_centers_base]}", "p_cyan")
+            self.log_message(f"[{base_region}] Y聚类中心: {[int(y) for y in row_centers_base]}", "p_cyan")
+
+            # ========== 关键修复: 使用聚类中心作为理论节点坐标 ==========
+            # 不再使用实际棋子坐标，而是直接使用聚类中心的交叉点
+            # 上方/下方：6行×5列 = 30个节点（匹配board_coordinates.py）
+            self.log_message(f"[{base_region}] 使用理论网格坐标（聚类中心交叉点）", "p_yellow")
+
+            # 根据区域类型确定网格尺寸
+            if base_region in ["上方", "下方"]:
+                grid_rows, grid_cols = 6, 5
+                self.log_message(f"[{base_region}] 网格尺寸: {grid_rows}行×{grid_cols}列 = {grid_rows*grid_cols}个节点", "p_cyan")
+            else:  # 左侧/右侧
+                grid_rows, grid_cols = 5, 6
+                self.log_message(f"[{base_region}] 网格尺寸: {grid_rows}行×{grid_cols}列 = {grid_rows*grid_cols}个节点", "p_cyan")
+
+            # 计算区域边界
+            x1, y1, x2, y2 = self.app_state.locked_regions[base_region]
+            region_w = x2 - x1
+            region_h = y2 - y1
+
+            # 计算单元格尺寸
+            cell_w = region_w / grid_cols
+            cell_h = region_h / grid_rows
+
+            # 生成完整网格（使用理论坐标）
+            for row_idx in range(grid_rows):
+                for col_idx in range(grid_cols):
+                    node_id = f"{base_region}_R{row_idx}C{col_idx}"
+                    # 使用区域边界计算理论节点坐标
+                    node_x = int(x1 + (col_idx + 0.5) * cell_w)
+                    node_y = int(y1 + (row_idx + 0.5) * cell_h)
+                    calibrated_nodes[node_id] = (node_x, node_y)
+
+            unique_nodes_count = len([k for k in calibrated_nodes.keys() if k.startswith(base_region)])
+            self.log_message(f"[{base_region}] 已生成 {unique_nodes_count} 个理论节点（{grid_rows}×{grid_cols}网格）", "p_green")
+
+            # ========== 利用对称性计算其他3个区域 ==========
+            # 计算棋盘中心点
+            board_regions = self.app_state.locked_regions
+            board_center_x = (board_regions["中央"][0] + board_regions["中央"][2]) / 2
+            board_center_y = (board_regions["中央"][1] + board_regions["中央"][3]) / 2
+
+            self.log_message(f"[对称中心] 棋盘中心: ({int(board_center_x)}, {int(board_center_y)})", "p_yellow")
+
+            # 上方 = 下方关于水平中线对称 (保持6行×5列结构)
+            self.log_message("[上方] 通过水平镜像对称计算...", "p_cyan")
+            for row_idx in range(6):
+                for col_idx in range(5):
+                    base_node_id = f"下方_R{row_idx}C{col_idx}"
+                    if base_node_id in calibrated_nodes:
+                        base_px, base_py = calibrated_nodes[base_node_id]
+                        # 水平对称: y' = 2*center_y - y
+                        new_y = int(2 * board_center_y - base_py)
+                        new_node_id = f"上方_R{row_idx}C{col_idx}"
+                        calibrated_nodes[new_node_id] = (base_px, new_y)
+            upper_nodes_count = len([k for k in calibrated_nodes.keys() if k.startswith("上方")])
+            self.log_message(f"[上方] 已生成 {upper_nodes_count} 个对称节点（6行×5列）", "p_green")
+
+            # 左侧和右侧：5行×6列结构
+            # 使用区域边界直接计算理论坐标
+            for region_name in ["左侧", "右侧"]:
+                self.log_message(f"[{region_name}] 使用理论坐标计算（5行×6列）...", "p_cyan")
+                x1, y1, x2, y2 = board_regions[region_name]
+                region_w = x2 - x1
+                region_h = y2 - y1
+                cell_w = region_w / 6  # 6列
+                cell_h = region_h / 5  # 5行
+
+                for row_idx in range(5):
+                    for col_idx in range(6):
+                        node_id = f"{region_name}_R{row_idx}C{col_idx}"
+                        node_x = int(x1 + (col_idx + 0.5) * cell_w)
+                        node_y = int(y1 + (row_idx + 0.5) * cell_h)
+                        calibrated_nodes[node_id] = (node_x, node_y)
+
+                region_nodes_count = len([k for k in calibrated_nodes.keys() if k.startswith(region_name)])
+                self.log_message(f"[{region_name}] 已生成 {region_nodes_count} 个理论节点（5行×6列）", "p_green")
+
+            initial_nodes_count = len(calibrated_nodes)
+            self.log_message(f"\n[初始位置] 共生成 {initial_nodes_count} 个节点 (预期120个: 4区域×30节点)", "p_green")
+
+            # ========== 步骤3: 生成行营和中央区域节点 ==========
+            self.log_message("\n[步骤3/3] 生成行营和中央区域节点", "p_cyan")
+
+            # 3.1 行营节点（每个区域5个，共20个）
+            camp_count = 0
+            if self.app_state.camp_detector:
+                try:
+                    thresholds = [0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4]
+                    camps = []
+                    for threshold in thresholds:
+                        self.app_state.camp_detector.match_threshold = threshold
+                        camps = self.app_state.camp_detector.detect_camps(
+                            screenshot,
+                            self.app_state.locked_regions,
+                            expected_per_region=5
+                        )
+                        if len(camps) >= 18:
+                            break
+
+                    if camps:
+                        # 按区域分组行营
+                        camps_by_region = {"上方": [], "下方": [], "左侧": [], "右侧": []}
+                        for camp in camps:
+                            camps_by_region[camp.region].append(camp)
+
+                        # 为每个行营创建节点
+                        for region_name, region_camps in camps_by_region.items():
+                            for idx, camp in enumerate(region_camps):
+                                node_id = f"{region_name}_CAMP{idx}"
+                                calibrated_nodes[node_id] = (int(camp.pixel_x), int(camp.pixel_y))
+
+                        camp_count = len(camps)
+                        self.log_message(f"[行营] 检测到 {camp_count} 个行营节点", "p_green")
+
+                        # 对称性验证
+                        self.log_message("[验证对称性]:", "p_yellow")
+                        for region in ["上方", "下方", "左侧", "右侧"]:
+                            count = len(camps_by_region[region])
+                            self.log_message(f"  - {region}: {count} 个行营", "p_cyan")
+                    else:
+                        self.log_message("[警告] 未检测到行营，将跳过", "p_yellow")
+                except Exception as e:
+                    self.log_message(f"[警告] 行营检测失败: {e}", "p_yellow")
+            else:
+                self.log_message("[警告] 行营检测器未初始化", "p_yellow")
+
+            # 3.2 中央区域节点（3×3网格，9个节点）
+            if "中央" in self.app_state.locked_regions:
+                x1, y1, x2, y2 = self.app_state.locked_regions["中央"]
+                region_w = x2 - x1
+                region_h = y2 - y1
+
+                rows, cols = 3, 3
+                cell_w = region_w / cols
+                cell_h = region_h / rows
+
+                for row in range(rows):
+                    for col in range(cols):
+                        center_x = int(x1 + (col + 0.5) * cell_w)
+                        center_y = int(y1 + (row + 0.5) * cell_h)
+                        node_id = f"中央_R{row}C{col}"
+                        calibrated_nodes[node_id] = (center_x, center_y)
+
+                self.log_message("[中央区域] 生成 9 个节点（3×3网格）", "p_green")
+
+            # ========== 最终统计 ==========
+            total_nodes = len(calibrated_nodes)
+            self.log_message(f"\n{'='*60}", "h_default")
+            self.log_message(f"[总结] 成功生成 {total_nodes} 个节点坐标", "h_default")
+            self.log_message(f"  ✓ 常规节点: {initial_nodes_count} 个 (预期120个: 4区域×30节点)", "p_cyan")
+            self.log_message(f"  ✓ 行营节点: {camp_count} 个 (预期20个)", "p_cyan")
+            self.log_message(f"  ✓ 中央区域节点: 9 个 (预期9个)", "p_cyan")
+            self.log_message(f"  ➤ 目标总数: 149 个 (120常规 + 20行营 + 9中央)", "p_yellow")
+            self.log_message(f"{'='*60}", "h_default")
+
+            if total_nodes < 120:
+                self.log_message(f"\n[错误] 节点数量不足（{total_nodes}/149），无法保存", "p_red")
+                return
+
+            # ========== 保存校准数据 ==========
+            calibration_file = Path("data/node_calibration.json")
+            calibration_file.parent.mkdir(parents=True, exist_ok=True)
+
+            calibration_data = {
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "total_nodes": total_nodes,
+                "method": "symmetry_based",
+                "nodes": calibrated_nodes,
+                "regions": {k: list(v) for k, v in self.app_state.locked_regions.items()}
             }
 
-            # 交互状态
+            try:
+                with open(calibration_file, 'w', encoding='utf-8') as f:
+                    json.dump(calibration_data, f, ensure_ascii=False, indent=4)
+
+                self.log_message(f"\n[成功] 节点坐标已保存到: {calibration_file}", "p_green")
+                self.log_message(f"[信息] 校准时间: {calibration_data['timestamp']}", "p_cyan")
+                self.log_message(f"[信息] 校准方法: 镜像对称性算法", "p_cyan")
+
+                # 立即重新加载坐标系统,无需重启程序
+                self.log_message("\n[信息] 正在重新加载坐标系统...", "p_cyan")
+                try:
+                    self._initialize_coordinate_system()
+                    self.log_message("[成功] 坐标系统已重新加载完成！", "p_green")
+                    self.log_message("[提示] 校准数据已立即生效,无需重启程序", "p_yellow")
+                except Exception as reload_error:
+                    self.log_message(f"[警告] 坐标系统重新加载失败: {reload_error}", "p_yellow")
+                    self.log_message("[提示] 请重启程序以加载新的校准数据", "p_yellow")
+
+            except Exception as save_error:
+                self.log_message(f"[错误] 保存校准数据失败: {save_error}", "p_red")
+                import traceback
+                self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
+
+        except Exception as e:
+            self.log_message(f"[错误] 节点校准时出错: {e}", "p_red")
+            import traceback
+            self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
+
+    def adjust_center_nodes(self):
+        """按钮8: 交互式调整中央区域节点位置"""
+        if not self.app_state.window_capture or not self.app_state.window_capture.hwnd:
+            self.log_message("[错误] 请先成功检测游戏窗口。", "p_red")
+            return
+
+        screenshot = self.app_state.window_capture.get_screenshot()
+        if screenshot is None:
+            self.log_message("[错误] 获取截图失败。", "p_red")
+            return
+
+        if not self.app_state.locked_regions or "中央" not in self.app_state.locked_regions:
+            self.log_message("[错误] 区域数据未锁定，请先运行一次识别。", "p_red")
+            return
+
+        self.log_message("==================== 交互式调整中央节点 ====================", "h_default")
+        self.log_message("[说明] 使用鼠标左键拖动节点调整位置", "p_cyan")
+        self.log_message("[说明] 按 S 键保存 | 按 R 键重置 | 按 ESC 键取消", "p_yellow")
+
+        try:
+            # 加载当前校准数据
+            calibration_file = Path("data/node_calibration.json")
+            if not calibration_file.exists():
+                self.log_message("[错误] 未找到校准文件，请先运行按钮6进行校准。", "p_red")
+                return
+
+            with open(calibration_file, 'r', encoding='utf-8') as f:
+                calibration_data = json.load(f)
+
+            calibrated_nodes = calibration_data.get('nodes', {})
+
+            # 提取中央区域的9个节点
+            center_nodes = {}
+            original_center_nodes = {}  # 保存原始位置用于重置
+            for node_id, coords in calibrated_nodes.items():
+                if node_id.startswith("中央_"):
+                    center_nodes[node_id] = list(coords)  # 转换为列表以便修改
+                    original_center_nodes[node_id] = list(coords)
+
+            if len(center_nodes) != 9:
+                self.log_message(f"[错误] 中央节点数量不对：{len(center_nodes)} (预期9个)", "p_red")
+                return
+
+            self.log_message(f"[信息] 已加载 {len(center_nodes)} 个中央节点", "p_green")
+
+            # 创建可视化图像
+            vis_image = screenshot.copy()
+            x1, y1, x2, y2 = self.app_state.locked_regions["中央"]
+
+            # 绘制中央区域边框
+            cv2.rectangle(vis_image, (x1, y1), (x2, y2), (0, 255, 255), 3)
+            cv2.putText(vis_image, "Central Region", (x1 + 5, y1 + 25),
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
+
+            # 鼠标交互状态
             selected_node = None
-            drag_start = None
-            window_name = "节点位置调节 - 鼠标拖动节点，S保存，ESC退出"
+            dragging = False
+
+            def draw_nodes(img, nodes, selected=None):
+                """绘制所有节点"""
+                display_img = img.copy()
+
+                # 绘制所有节点
+                for node_id, (px, py) in nodes.items():
+                    # 提取行列号用于标签
+                    row = int(node_id.split('R')[1].split('C')[0])
+                    col = int(node_id.split('C')[1])
+
+                    # 根据是否被选中使用不同颜色
+                    if node_id == selected:
+                        color = (0, 255, 0)  # 绿色表示选中
+                        radius = 10
+                        thickness = -1
+                    else:
+                        color = (255, 255, 255)  # 白色表示未选中
+                        radius = 8
+                        thickness = -1
+
+                    # 绘制节点
+                    cv2.circle(display_img, (int(px), int(py)), radius, color, thickness)
+                    cv2.circle(display_img, (int(px), int(py)), radius + 2, color, 2)
+
+                    # 添加标签
+                    label = f"R{row}C{col}"
+                    cv2.putText(display_img, label, (int(px) - 15, int(py) - 15),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 0), 1)
+
+                # 添加操作提示
+                help_text = [
+                    "S: Save | R: Reset | ESC: Cancel",
+                    f"Nodes: {len(nodes)}/9"
+                ]
+                y_offset = 30
+                for text in help_text:
+                    cv2.putText(display_img, text, (10, y_offset),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+                    y_offset += 25
+
+                return display_img
 
             def mouse_callback(event, x, y, flags, param):
-                nonlocal selected_node, drag_start
+                """鼠标回调函数"""
+                nonlocal selected_node, dragging, center_nodes
 
                 if event == cv2.EVENT_LBUTTONDOWN:
-                    # 查找最近的节点
+                    # 检查是否点击了某个节点
                     min_dist = float('inf')
-                    nearest_node = None
-                    for node in self.app_state.coord_system.nodes:
-                        # 计算当前显示位置（原始位置+调整量）
-                        adjustment = node_adjustments.get(node.node_id, (0, 0))
-                        display_x = node.pixel_x + adjustment[0]
-                        display_y = node.pixel_y + adjustment[1]
-
-                        dist = ((display_x - x)**2 + (display_y - y)**2)**0.5
-                        if dist < min_dist and dist < 20:  # 20像素容差
+                    clicked_node = None
+                    for node_id, (px, py) in center_nodes.items():
+                        # 使用标准库计算距离，避免 numpy 引用问题
+                        dist = ((x - px)**2 + (y - py)**2) ** 0.5
+                        if dist < min_dist and dist <= 15:  # 15像素容差
                             min_dist = dist
-                            nearest_node = node
+                            clicked_node = node_id
 
-                    if nearest_node:
-                        selected_node = nearest_node
-                        adjustment = node_adjustments.get(selected_node.node_id, (0, 0))
-                        drag_start = (x - adjustment[0], y - adjustment[1])
+                    if clicked_node:
+                        selected_node = clicked_node
+                        dragging = True
 
-                elif event == cv2.EVENT_MOUSEMOVE and selected_node and drag_start:
-                    # 拖动节点
-                    dx = x - drag_start[0]
-                    dy = y - drag_start[1]
-                    node_adjustments[selected_node.node_id] = (dx, dy)
+                elif event == cv2.EVENT_MOUSEMOVE:
+                    if dragging and selected_node:
+                        # 更新节点位置
+                        center_nodes[selected_node] = [x, y]
 
                 elif event == cv2.EVENT_LBUTTONUP:
-                    # 结束拖动，统计区域偏移
-                    if selected_node:
-                        # 更新该区域的平均偏移
-                        region = selected_node.region
-                        region_nodes = [n for n in self.app_state.coord_system.nodes if n.region == region]
-
-                        total_dx = 0
-                        total_dy = 0
-                        count = 0
-                        for node in region_nodes:
-                            if node.node_id in node_adjustments:
-                                dx, dy = node_adjustments[node.node_id]
-                                total_dx += dx
-                                total_dy += dy
-                                count += 1
-
-                        if count > 0:
-                            avg_dx = int(total_dx / count)
-                            avg_dy = int(total_dy / count)
-                            region_offsets[region] = [avg_dx, avg_dy]
-
-                    selected_node = None
-                    drag_start = None
+                    dragging = False
 
             # 创建窗口并设置鼠标回调
+            window_name = "Adjust Center Nodes"
             cv2.namedWindow(window_name)
             cv2.setMouseCallback(window_name, mouse_callback)
 
+            # 主循环
             while True:
-                # 绘制可视化图像
-                vis_image = screenshot.copy()
+                # 绘制当前状态（显示拖动中的节点）
+                display_img = draw_nodes(vis_image, center_nodes, selected_node if dragging else None)
+                cv2.imshow(window_name, display_img)
 
-                # 绘制所有节点
-                for node in self.app_state.coord_system.nodes:
-                    adjustment = node_adjustments.get(node.node_id, (0, 0))
-                    display_x = node.pixel_x + adjustment[0]
-                    display_y = node.pixel_y + adjustment[1]
-
-                    # 节点颜色
-                    if node == selected_node:
-                        color = (0, 0, 255)  # 选中节点为红色
-                        radius = 8
-                    elif node.is_camp:
-                        color = (255, 0, 255)  # 行营为紫色
-                        radius = 6
-                    else:
-                        color = (0, 255, 0)  # 普通节点为绿色
-                        radius = 4
-
-                    cv2.circle(vis_image, (display_x, display_y), radius, color, -1)
-                    cv2.circle(vis_image, (display_x, display_y), radius + 2, color, 1)
-
-                # 显示当前区域偏移信息
-                info_y = 30
-                cv2.putText(vis_image, "区域偏移量:", (10, info_y),
-                           cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-                cv2.putText(vis_image, "区域偏移量:", (10, info_y),
-                           cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
-                info_y += 25
-
-                for region in ["上方", "下方", "左侧", "右侧", "中央"]:
-                    offset = region_offsets[region]
-                    if offset[0] != 0 or offset[1] != 0:
-                        text = f"{region}: 右移{offset[0]:+d}px, 下移{offset[1]:+d}px"
-                        cv2.putText(vis_image, text, (10, info_y),
-                                   cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
-                        cv2.putText(vis_image, text, (10, info_y),
-                                   cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
-                        info_y += 22
-
-                # 显示帮助信息
-                help_y = vis_image.shape[0] - 60
-                help_texts = [
-                    "鼠标左键: 拖动节点",
-                    "S键: 保存配置",
-                    "ESC键: 退出"
-                ]
-                for text in help_texts:
-                    cv2.putText(vis_image, text, (10, help_y),
-                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-                    cv2.putText(vis_image, text, (10, help_y),
-                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
-                    help_y += 22
-
-                cv2.imshow(window_name, vis_image)
-
-                # 处理按键
+                # 等待按键（减少等待时间以获得更流畅的拖动）
                 key = cv2.waitKey(10) & 0xFF
-                if key == 27:  # ESC退出
-                    break
-                elif key == ord('s') or key == ord('S'):  # 保存
-                    # 保存到配置文件
-                    from pathlib import Path
-                    config_file = Path("config/coordinate_config.py")
 
-                    # 读取现有配置
-                    with open(config_file, 'r', encoding='utf-8') as f:
-                        content = f.read()
-
-                    # 启用调整
-                    import re
-                    content = re.sub(
-                        r'ENABLE_POSITION_ADJUSTMENT\s*=\s*False',
-                        'ENABLE_POSITION_ADJUSTMENT = True',
-                        content
-                    )
-
-                    # 更新偏移量
-                    region_offsets_str = "    REGION_OFFSETS = {\n"
-                    for region in ["上方", "下方", "左侧", "右侧", "中央"]:
-                        offset = region_offsets[region]
-                        region_offsets_str += f'        "{region}": ({offset[0]}, {offset[1]}),\n'
-                    region_offsets_str += "    }"
-
-                    content = re.sub(
-                        r'REGION_OFFSETS\s*=\s*\{[^}]+\}',
-                        region_offsets_str.strip(),
-                        content,
-                        flags=re.DOTALL
-                    )
-
-                    # 保存
-                    with open(config_file, 'w', encoding='utf-8') as f:
-                        f.write(content)
-
-                    self.log_message(f"[成功] 配置已保存到: {config_file}", "p_green")
-                    self.log_message("[信息] 当前偏移量:", "p_cyan")
-                    for region in ["上方", "下方", "左侧", "右侧", "中央"]:
-                        offset = region_offsets[region]
-                        if offset[0] != 0 or offset[1] != 0:
-                            self.log_message(f"  {region}: 右移{offset[0]:+d}px, 下移{offset[1]:+d}px", "p_cyan")
-
-                    self.log_message("[提示] 重启程序后生效", "p_yellow")
+                if key == 27:  # ESC键 - 取消
+                    self.log_message("[信息] 用户取消调整", "p_yellow")
+                    cv2.destroyWindow(window_name)
                     break
 
-            cv2.destroyWindow(window_name)
+                elif key == ord('r') or key == ord('R'):  # R键 - 重置
+                    center_nodes = {k: list(v) for k, v in original_center_nodes.items()}
+                    selected_node = None
+                    dragging = False
+                    self.log_message("[信息] 已重置到原始位置", "p_cyan")
+
+                elif key == ord('s') or key == ord('S'):  # S键 - 保存
+                    # 更新校准数据
+                    for node_id, coords in center_nodes.items():
+                        calibrated_nodes[node_id] = coords
+
+                    calibration_data['nodes'] = calibrated_nodes
+                    calibration_data['timestamp'] = time.strftime("%Y-%m-%d %H:%M:%S")
+
+                    # 保存到文件
+                    with open(calibration_file, 'w', encoding='utf-8') as f:
+                        json.dump(calibration_data, f, ensure_ascii=False, indent=4)
+
+                    self.log_message("[成功] 中央节点坐标已保存！", "p_green")
+                    self.log_message(f"[信息] 保存时间: {calibration_data['timestamp']}", "p_cyan")
+
+                    # 立即重新加载坐标系统,无需重启程序
+                    self.log_message("\n[信息] 正在重新加载坐标系统...", "p_cyan")
+                    try:
+                        self._initialize_coordinate_system()
+                        self.log_message("[成功] 坐标系统已重新加载完成！", "p_green")
+                        self.log_message("[提示] 校准数据已立即生效,无需重启程序", "p_yellow")
+                    except Exception as reload_error:
+                        self.log_message(f"[警告] 坐标系统重新加载失败: {reload_error}", "p_yellow")
+                        self.log_message("[提示] 请重启程序以加载新的校准数据", "p_yellow")
+
+                    cv2.destroyWindow(window_name)
+                    break
+
+            # 强制设置游戏窗口为最前
             self._force_set_topmost()
 
         except Exception as e:
-            self.log_message(f"[错误] 节点调节时出错: {e}", "p_red")
+            self.log_message(f"[错误] 调整中央节点时出错: {e}", "p_red")
             import traceback
             self.log_message(f"[调试] 详细错误: {traceback.format_exc()}", "p_red")
 

@@ -331,8 +331,8 @@ class MultiThreadedRecognitionEngine:
         start_time = time.time()
 
         try:
-            # 执行模板匹配
-            detections = self.matcher.match_image_parallel(task.image, threshold=0.8)
+            # 执行模板匹配 - 优先级1方案：降低阈值提升稳定性 (0.8 -> 0.75)
+            detections = self.matcher.match_image_parallel(task.image, threshold=0.75)
 
             # 后处理（非极大值抑制等）
             filtered_detections = self._non_max_suppression(detections)

@@ -90,10 +90,16 @@ class BoardCoordinateSystem:
 
     def _calculate_all_nodes(self):
         """计算所有129个节点的坐标"""
-        # 1. 计算4个玩家区域 (每个6×5=30个点,共120个)
-        for region in ["上方", "下方", "左侧", "右侧"]:
+        # 1. 计算4个玩家区域 (每个30个点,共120个)
+        # 上方/下方: 6行×5列 (横着的)
+        for region in ["上方", "下方"]:
             if region in self.regions:
                 self._calculate_region_nodes(region, rows=6, cols=5)
+
+        # 左侧/右侧: 5行×6列 (竖着的)
+        for region in ["左侧", "右侧"]:
+            if region in self.regions:
+                self._calculate_region_nodes(region, rows=5, cols=6)
 
         # 2. 计算中央区域 (3×3=9个点)
         if "中央" in self.regions:
@@ -192,11 +198,16 @@ class BoardCoordinateSystem:
                 self.pixel_map[(center_x, center_y)] = node
 
     def _mark_initial_positions(self):
-        """标记初始摆放位置 (玩家区域的前5行)"""
+        """标记初始摆放位置"""
         for node in self.nodes:
-            if node.region in ["上方", "下方", "左侧", "右侧"]:
-                # 前5行是初始摆放区,第6行(row=5)是大本营
+            if node.region in ["上方", "下方"]:
+                # 上方/下方: 6行×5列,前5行(row 0-4)的所有列都是初始位置
                 if node.row < 5:
+                    node.is_initial_pos = True
+            elif node.region in ["左侧", "右侧"]:
+                # 左侧/右侧: 5行×6列,需要排除第6列(col=5,即大本营列)
+                # 所以是 5行×5列 = 25个初始位置
+                if node.col < 5:  # 只有前5列(col 0-4)才是初始位置
                     node.is_initial_pos = True
 
     def pixel_to_logical(self, px: int, py: int, tolerance: int = None) -> Optional[NodeInfo]:
@@ -390,22 +401,22 @@ class BoardCoordinateSystem:
                 {
                     'node_id': n.node_id,
                     'region': n.region,
-                    'row': n.row,
-                    'col': n.col,
-                    'pixel_x': n.pixel_x,
-                    'pixel_y': n.pixel_y,
-                    'is_camp': n.is_camp,
-                    'is_initial_pos': n.is_initial_pos
+                    'row': int(n.row),  # 确保是Python int
+                    'col': int(n.col),  # 确保是Python int
+                    'pixel_x': int(n.pixel_x),  # 确保是Python int
+                    'pixel_y': int(n.pixel_y),  # 确保是Python int
+                    'is_camp': bool(n.is_camp),
+                    'is_initial_pos': bool(n.is_initial_pos)
                 }
                 for n in self.nodes
             ],
             'camps': [
                 {
-                    'pixel_x': c.pixel_x,
-                    'pixel_y': c.pixel_y,
+                    'pixel_x': int(c.pixel_x),  # 确保是Python int
+                    'pixel_y': int(c.pixel_y),  # 确保是Python int
                     'region': c.region,
-                    'camp_index': c.camp_index,
-                    'confidence': c.confidence
+                    'camp_index': int(c.camp_index),  # 确保是Python int
+                    'confidence': float(c.confidence)  # 确保是Python float
                 }
                 for c in self.camps
             ]

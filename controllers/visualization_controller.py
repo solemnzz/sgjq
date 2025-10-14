@@ -104,7 +104,7 @@ class VisualizationController:
             self.log_manager.log_error(f"可视化 '+' 形区域时出错: {e}")
 
     def visualize_detection_zones(self):
-        """显示精确检测区域"""
+        """显示拼接后的检测区域轮廓"""
         if not self.window_controller.is_window_ready():
             self.log_manager.log_error("请先成功检测游戏窗口。")
             return
@@ -114,7 +114,7 @@ class VisualizationController:
             self.log_manager.log_error("获取截图失败。")
             return
 
-        self.log_manager.log_header("[信息] 正在生成精确检测区域图...")
+        self.log_manager.log_header("[信息] 正在生成'+'形检测轮廓...")
         try:
             regions = self.recognition_service.get_regions()
             if not regions:
@@ -123,29 +123,34 @@ class VisualizationController:
 
             vis_image = screenshot.copy()
 
-            # 绘制各个玩家的检测区域
-            colors = {
-                "上方": (255, 0, 0), "下方": (0, 255, 0),
-                "左侧": (0, 0, 255), "右侧": (255, 255, 0),
-                "中央": (255, 0, 255)
-            }
+            # 构建联合区域掩膜
+            mask = np.zeros(vis_image.shape[:2], dtype=np.uint8)
+            for bounds in regions.values():
+                x1, y1, x2, y2 = map(int, bounds)
+                cv2.rectangle(mask, (x1, y1), (x2, y2), 255, -1)
 
-            for region_name, (x1, y1, x2, y2) in regions.items():
-                color = colors.get(region_name, (128, 128, 128))
-                # 绘制半透明填充
-                overlay = vis_image.copy()
-                cv2.rectangle(overlay, (x1, y1), (x2, y2), color, -1)
-                cv2.addWeighted(overlay, 0.3, vis_image, 0.7, 0, vis_image)
-                # 绘制边框
-                cv2.rectangle(vis_image, (x1, y1), (x2, y2), color, 3)
-                # 添加区域标签
-                cv2.putText(vis_image, region_name, (x1 + 5, y1 + 25),
-                           cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
+            # 修补分区缝隙
+            kernel = np.ones((3, 3), dtype=np.uint8)
+            mask = cv2.dilate(mask, kernel, iterations=1)
+
+            # 向四周扩张约 5px（11x11 椭圆核）
+            expand_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+            expanded_mask = cv2.dilate(mask, expand_kernel, iterations=1)
+
+            contours_info = cv2.findContours(expanded_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            contours = contours_info[0] if len(contours_info) == 2 else contours_info[1]
+
+            if not contours:
+                self.log_manager.log_error("未能从区域掩膜中提取轮廓")
+                return
+
+            # 细白线轮廓
+            cv2.drawContours(vis_image, contours, -1, (255, 255, 255), thickness=2)
 
             cv2.imshow("Detection Zones", vis_image)
             cv2.waitKey(1)
             self._force_set_topmost()
-            self.log_manager.log_success("精确检测区域图显示完毕。")
+            self.log_manager.log_success("'+'形区域图显示完毕")
 
         except Exception as e:
             self.log_manager.log_error(f"可视化检测区域时出错: {e}")
