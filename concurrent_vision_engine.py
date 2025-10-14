@@ -410,19 +410,95 @@ class MultiThreadedRecognitionEngine:
 
     def _generate_report(self, detections: List[DetectionResult],
                         image: np.ndarray) -> Dict[str, Any]:
-        """生成分析报告"""
+        """生成分析报告 - 与GameAnalyzer格式完全一致"""
         if not detections:
             return {
                 'total_count': 0,
                 'report_items': [{'type': 'header', 'text': "未在截图中识别到任何棋子。"}]
             }
 
-        # 这里可以复用原有的报告生成逻辑
-        # 简化版本，实际使用时需要完整实现
+        # 定义中文到英文的映射和颜色标签（与GameAnalyzer一致）
+        cn_to_en_map = {
+            "司令": "commander", "军长": "general", "师长": "major", "旅长": "colonel",
+            "团长": "captain", "营长": "battalion", "连长": "lieutenant", "排长": "sergeant",
+            "工兵": "miner", "地雷": "landmine", "炸弹": "bomb", "军旗": "flag"
+        }
+
+        COLOR_TAG_MAP = {
+            "司令": "p_purple", "军长": "p_red", "师长": "p_orange", "旅长": "p_yellow",
+            "团长": "p_blue", "工兵": "p_green", "炸弹": "p_bold_red", "军旗": "p_cyan"
+        }
+
+        total_detection_count = len(detections)
+        img_h, img_w = image.shape[:2] if len(image.shape) >= 2 else (0, 0)
+
+        # 按颜色分组
+        pieces_by_color: Dict[str, List[DetectionResult]] = {}
+        for det in detections:
+            color = det.template.color
+            if color not in pieces_by_color:
+                pieces_by_color[color] = []
+            pieces_by_color[color].append(det)
+
+        # 确定玩家位置
+        player_locations: Dict[str, str] = {}
+        for color, dets in pieces_by_color.items():
+            if not dets:
+                continue
+            avg_x = np.mean([d.location[0] for d in dets])
+            avg_y = np.mean([d.location[1] for d in dets])
+
+            if avg_y < img_h * 0.45:
+                location = "上方"
+            elif avg_y > img_h * 0.55:
+                location = "下方"
+            elif avg_x < img_w / 2:
+                location = "左侧"
+            else:
+                location = "右侧"
+            player_locations[color] = location
+
+        # 按位置排序
+        report_items = []
+        location_order = {"上方": 0, "左侧": 1, "下方": 2, "右侧": 3}
+        sorted_players = sorted(
+            pieces_by_color.items(),
+            key=lambda item: location_order.get(player_locations.get(item[0]), 99)
+        )
+
+        # 生成每个玩家的报告
+        for color, dets in sorted_players:
+            location = player_locations.get(color, "未知")
+            player_piece_count = len(dets)
+
+            # 添加玩家头部
+            report_items.append({
+                'type': 'header',
+                'text': f"--- 【{location}玩家】 ({color.capitalize()}) ---（剩余棋子：{player_piece_count}个）",
+                'color': color
+            })
+
+            # 统计每种棋子的数量
+            from collections import Counter
+            counts = Counter(d.template.piece_type for d in dets)
+
+            # 生成棋子列表
+            player_report_data = []
+            for piece_cn, piece_en in cn_to_en_map.items():
+                current_count = counts.get(piece_en, 0)
+                piece_info = {
+                    'text': f"{piece_cn}x{current_count}",
+                    'color_tag': COLOR_TAG_MAP.get(piece_cn, 'p_default'),
+                    'is_eliminated': current_count == 0
+                }
+                player_report_data.append(piece_info)
+
+            report_items.append({'type': 'piece_line', 'pieces': player_report_data})
+            report_items.append({'type': 'separator'})
+
         return {
-            'total_count': len(detections),
-            'detections': detections,
-            'report_items': [{'type': 'info', 'text': f"识别到 {len(detections)} 个棋子"}]
+            'total_count': total_detection_count,
+            'report_items': report_items
         }
 
     def get_stats(self) -> Dict[str, Any]:
